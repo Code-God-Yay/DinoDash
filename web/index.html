@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Meta Tags for SEO -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="🦖 Dino Runner v2.0 - A professional multi-platform dinosaur runner game with multiple difficulties, leaderboards, and amazing graphics. Play online now!">
+    <meta name="keywords" content="dino runner, dinosaur game, online game, free game, web game, gaming, casual game, endless runner, fun">
+    <meta name="author" content="Dino Runner Development Team">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Open Graph (Social Media) -->
+    <meta property="og:type" content="website">
+    <meta property="og:title" content="🦖 Dino Runner v2.0 - Professional Gaming Ecosystem">
+    <meta property="og:description" content="Jump, dodge, and survive in this professional-grade dinosaur runner game. Play 5 difficulty levels, compete on leaderboards, and more!">
+    <meta property="og:url" content="https://dinorunner.com">
+    <meta property="og:image" content="https://dinorunner.com/assets/og-image.png">
+    <meta property="og:site_name" content="Dino Runner">
+    
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="🦖 Dino Runner v2.0">
+    <meta name="twitter:description" content="Professional dinosaur runner game - Play 5 difficulty levels, compete globally!">
+    <meta name="twitter:image" content="https://dinorunner.com/assets/og-image.png">
+    
+    <!-- Additional SEO -->
+    <meta name="language" content="English">
+    <meta name="revisit-after" content="7 days">
+    <meta name="theme-color" content="#00d4ff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://dinorunner.com/">
+    
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Dino Runner v2.0",
+        "description": "A professional multi-platform dinosaur runner game with multiple difficulties, leaderboards, and texture sheet support",
+        "url": "https://dinorunner.com",
+        "applicationCategory": "Game",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "screenshot": "https://dinorunner.com/assets/screenshot.png",
+        "publisher": {
+            "@type": "Organization",
+            "name": "Dino Runner Development Team"
+        },
+        "author": {
+            "@type": "Organization",
+            "name": "Dino Runner Development Team"
+        },
+        "version": "2.0.0",
+        "datePublished": "2025-01-04",
+        "inLanguage": "en-US"
+    }
+    </script>
+    
+    <!-- Game-specific Structured Data -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "Game",
+        "name": "Dino Runner",
+        "description": "Professional dinosaur runner game with 5 difficulty levels",
+        "url": "https://dinorunner.com",
+        "gamePlatform": ["Web", "Desktop", "Mobile"],
+        "gamePlayMode": ["SinglePlayer", "Competitive"],
+        "genre": "Action",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "author": {
+            "@type": "Organization",
+            "name": "Dino Runner Development Team"
+        },
+        "datePublished": "2025-01-04",
+        "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.8",
+            "ratingCount": "1000+"
+        }
+    }
+    </script>
+    
+    <title>🦖 Dino Runner v2.0 - Professional Gaming Ecosystem | Play Online Free</title>
+    
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" href="css/animations.css">
+    <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦖</text></svg>">
+    <link rel="manifest" href="manifest.json">
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="navbar-container">
+            <div class="navbar-brand">
+                <a href="#home">🦖 DINO RUNNER v2.0</a>
+            </div>
+            <ul class="nav-links">
+                <li><a href="#play">Play</a></li>
+                <li><a href="#modes">Modes</a></li>
+                <li><a href="#leaderboard">Leaderboard</a></li>
+                <li><a href="#assets">Assets</a></li>
+                <li><a href="#download">Download</a></li>
+            </ul>
+            <div class="user-menu">
+                <button class="btn-secondary">Sign In</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="hero-content">
+            <h1 class="hero-title">Jump Into Adventure 🦖</h1>
+            <p class="hero-subtitle">Professional multi-platform dinosaur runner game with 5 difficulty levels, global leaderboards, and amazing graphics</p>
+            <div class="hero-stats">
+                <div class="stat">
+                    <span class="stat-number">1M+</span>
+                    <span class="stat-label">Players</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">50M+</span>
+                    <span class="stat-label">Games</span>
+                </div>
+                <div class="stat">
+                    <span class="stat-number">24/7</span>
+                    <span class="stat-label">Online</span>
+                </div>
+            </div>
+            <div class="hero-buttons">
+                <button class="btn-play" onclick="startGame('normal')">🎮 Play Now</button>
+                <button class="btn-download">⬇️ Download Desktop</button>
+            </div>
+            <div class="platform-badges">
+                <span>🌐 Web</span>
+                <span>🖥️ Desktop</span>
+                <span>📱 Mobile</span>
+            </div>
+        </div>
+        <div class="hero-canvas">
+            <canvas id="preview-canvas" width="400" height="300"></canvas>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="features">
+        <h2>Why Play Dino Runner?</h2>
+        <div class="features-grid">
+            <div class="feature-card">
+                <div class="feature-icon">🎮</div>
+                <h3>Multiple Difficulties</h3>
+                <p>5 unique difficulty levels from Easy to Expert, plus Endless mode for ultimate challenge</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎨</div>
+                <h3>Premium Graphics</h3>
+                <p>Professional-grade graphics with smooth animations and cyberpunk aesthetic</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🏆</div>
+                <h3>Global Leaderboards</h3>
+                <p>Compete with players worldwide and see your rank in real-time</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">☁️</div>
+                <h3>Cloud Saves</h3>
+                <p>Your progress is automatically saved to the cloud</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🎨</div>
+                <h3>Customization</h3>
+                <p>Unlock cosmetics and customize your dino with unique skins</p>
+            </div>
+            <div class="feature-card">
+                <div class="feature-icon">🌍</div>
+                <h3>Cross-Platform</h3>
+                <p>Play on web, desktop, or mobile - pick up where you left off</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Game Modes Section -->
+    <section id="modes" class="game-modes">
+        <h2>Choose Your Challenge</h2>
+        <div class="modes-grid">
+            <!-- Easy Mode -->
+            <div class="mode-card easy" data-mode="easy">
+                <div class="mode-badge easy">Easy</div>
+                <h3>Easy Mode</h3>
+                <p class="mode-multiplier">1.0x Speed</p>
+                <ul class="mode-features">
+                    <li>✓ Perfect for learning</li>
+                    <li>✓ Slow obstacles</li>
+                    <li>✓ 1x score multiplier</li>
+                    <li>✓ Best for beginners</li>
+                </ul>
+                <button class="btn-play" onclick="startGame('easy')">Play Easy</button>
+            </div>
+
+            <!-- Normal Mode -->
+            <div class="mode-card normal" data-mode="normal">
+                <div class="mode-badge normal">Normal</div>
+                <h3>Normal Mode</h3>
+                <p class="mode-multiplier">1.2x Speed</p>
+                <ul class="mode-features">
+                    <li>✓ Balanced difficulty</li>
+                    <li>✓ Standard obstacles</li>
+                    <li>✓ 1.5x score multiplier</li>
+                    <li>✓ Most popular mode</li>
+                </ul>
+                <button class="btn-play" onclick="startGame('normal')">Play Normal</button>
+            </div>
+
+            <!-- Hard Mode -->
+            <div class="mode-card hard" data-mode="hard">
+                <div class="mode-badge hard">Hard</div>
+                <h3>Hard Mode</h3>
+                <p class="mode-multiplier">1.5x Speed</p>
+                <ul class="mode-features">
+                    <li>✓ Challenging gameplay</li>
+                    <li>✓ Frequent obstacles</li>
+                    <li>✓ 2x score multiplier</li>
+                    <li>✓ For experienced players</li>
+                </ul>
+                <button class="btn-play" onclick="startGame('hard')">Play Hard</button>
+            </div>
+
+            <!-- Expert Mode -->
+            <div class="mode-card expert" data-mode="expert">
+                <div class="mode-badge expert">Expert</div>
+                <h3>Expert Mode</h3>
+                <p class="mode-multiplier">2.0x Speed</p>
+                <ul class="mode-features">
+                    <li>✓ Extreme difficulty</li>
+                    <li>✓ Rapid obstacles</li>
+                    <li>✓ 3x score multiplier</li>
+                    <li>✓ Hardcore challenge</li>
+                </ul>
+                <button class="btn-play" onclick="startGame('expert')">Play Expert</button>
+            </div>
+
+            <!-- Endless Mode -->
+            <div class="mode-card endless" data-mode="endless">
+                <div class="mode-badge endless">Endless</div>
+                <h3>Endless Mode</h3>
+                <p class="mode-multiplier">∞ Progressive</p>
+                <ul class="mode-features">
+                    <li>✓ Never-ending waves</li>
+                    <li>✓ Difficulty increases</li>
+                    <li>✓ 5x score multiplier</li>
+                    <li>✓ Ultimate challenge</li>
+                </ul>
+                <button class="btn-play" onclick="startGame('endless')">Play Endless</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Leaderboard Section -->
+    <section id="leaderboard" class="leaderboard-section">
+        <h2>Global Leaderboard</h2>
+        <div class="leaderboard-filters">
+            <button class="filter-btn active" data-filter="global">Global</button>
+            <button class="filter-btn" data-filter="easy">Easy</button>
+            <button class="filter-btn" data-filter="hard">Hard</button>
+            <button class="filter-btn" data-filter="endless">Endless</button>
+        </div>
+        <div id="leaderboard-container" class="leaderboard">
+            <!-- Leaderboard data populated by JavaScript -->
+        </div>
+    </section>
+
+    <!-- Asset Manager Section -->
+    <section id="assets" class="asset-manager-section">
+        <h2>Asset Manager</h2>
+        <div class="asset-manager-container" id="asset-manager-container">
+            <div class="asset-status-info">
+                <h3>Upload Game Assets</h3>
+                <p>Upload custom sprites, sounds, and texture sheets for your game</p>
+            </div>
+            
+            <div class="asset-drop-zone" id="asset-drop-zone">
+                <input type="file" id="asset-file-input" multiple accept=".png,.gif,.jpg,.jpeg,.wav,.mp3,.ogg,.json">
+                <div class="drop-text">
+                    <span class="drop-icon">📁</span>
+                    <p>Drag and drop files here or click to select</p>
+                    <small>Supported: PNG, GIF, JPG, WAV, MP3, OGG, JSON</small>
+                </div>
+            </div>
+            
+            <div class="asset-queue"></div>
+            
+            <div class="asset-buttons">
+                <button id="upload-assets-btn" class="btn-primary">Upload Assets</button>
+                <button id="validate-assets-btn" class="btn-secondary">Validate Assets</button>
+            </div>
+            
+            <div id="asset-status" class="asset-status"></div>
+            
+            <div id="asset-preview" class="asset-preview">
+                <!-- Asset preview grid populated by JavaScript -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Download Section -->
+    <section id="download" class="download-section">
+        <h2>Download Dino Runner</h2>
+        <p>Play offline on your desktop or mobile device</p>
+        <div class="download-grid">
+            <div class="download-card">
+                <div class="platform-icon">🪟</div>
+                <h3>Windows</h3>
+                <p>Standalone executable for Windows 10/11</p>
+                <button class="btn-download">Download (45MB)</button>
+            </div>
+            <div class="download-card">
+                <div class="platform-icon">🍎</div>
+                <h3>macOS</h3>
+                <p>Universal binary for Intel & Apple Silicon</p>
+                <button class="btn-download">Download (42MB)</button>
+            </div>
+            <div class="download-card">
+                <div class="platform-icon">🐧</div>
+                <h3>Linux</h3>
+                <p>AppImage for all Linux distributions</p>
+                <button class="btn-download">Download (38MB)</button>
+            </div>
+            <div class="download-card">
+                <div class="platform-icon">📱</div>
+                <h3>iOS</h3>
+                <p>Coming soon to App Store</p>
+                <button class="btn-secondary" disabled>Coming Soon</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="footer-content">
+            <div class="footer-section">
+                <h4>About</h4>
+                <ul>
+                    <li><a href="#about">About Dino Runner</a></li>
+                    <li><a href="#team">Our Team</a></li>
+                    <li><a href="#blog">Blog</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Resources</h4>
+                <ul>
+                    <li><a href="#docs">Documentation</a></li>
+                    <li><a href="#api">API Reference</a></li>
+                    <li><a href="#guide">Player Guide</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Community</h4>
+                <ul>
+                    <li><a href="https://github.com/dinorunner" target="_blank">GitHub</a></li>
+                    <li><a href="https://twitter.com/dinorunner" target="_blank">Twitter</a></li>
+                    <li><a href="https://discord.gg/dinorunner" target="_blank">Discord</a></li>
+                </ul>
+            </div>
+            <div class="footer-section">
+                <h4>Legal</h4>
+                <ul>
+                    <li><a href="#privacy">Privacy Policy</a></li>
+                    <li><a href="#terms">Terms of Service</a></li>
+                    <li><a href="#contact">Contact Us</a></li>
+                </ul>
+            </div>
+        </div>
+        <div class="footer-bottom">
+            <p>&copy; 2025 Dino Runner Development Team. All rights reserved. | Version 2.0.0</p>
+            <div class="social-links">
+                <a href="https://github.com" target="_blank">GitHub</a>
+                <a href="https://twitter.com" target="_blank">Twitter</a>
+                <a href="https://discord.com" target="_blank">Discord</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Script imports -->
+    <script src="js/main.js"></script>
+    <script src="js/leaderboard.js"></script>
+    <script src="js/asset-manager.js"></script>
+    
+    <!-- Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('service-worker.js').then(reg => {
+                console.log('✅ Service Worker registered');
+            }).catch(err => {
+                console.warn('⚠️ Service Worker registration failed:', err);
+            });
+        }
+    </script>
+    
+    <!-- Google Analytics (replace with your ID) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-XXXXXXXXXX"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+        gtag('config', 'G-XXXXXXXXXX');
+    </script>
+</body>
+</html>

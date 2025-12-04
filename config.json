@@ -1,0 +1,32 @@
+{
+    "game": {
+        "width": 1200,
+        "height": 600,
+        "target_fps": 60,
+        "default_mode": "normal"
+    },
+    "physics": {
+        "gravity": 0.8,
+        "jump_power": -13,
+        "max_fall_speed": 20
+    },
+    "difficulty": {
+        "current_mode": "normal",
+        "difficulty_level": 2
+    },
+    "graphics": {
+        "sprite_size_dino": 64,
+        "sprite_size_cactus": 40,
+        "show_hitboxes": false
+    },
+    "sound": {
+        "enabled": true,
+        "music_volume": 0.7,
+        "sfx_volume": 0.8
+    },
+    "gameplay": {
+        "auto_spawn": true,
+        "show_fps": false,
+        "difficulty_scaling": true
+    }
+}

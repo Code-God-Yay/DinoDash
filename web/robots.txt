@@ -1,0 +1,32 @@
+# Robots.txt for Google Indexing
+# Allows search engine crawlers to index all pages
+
+User-agent: *
+Allow: /
+Allow: /index.html
+Allow: /css/
+Allow: /js/
+Allow: /*.html
+Allow: /*.css
+Allow: /*.js
+Allow: /*.json
+
+# Disallow non-essential files
+Disallow: /node_modules/
+Disallow: /venv/
+Disallow: /.git/
+Disallow: /__pycache__/
+Disallow: /*.pyc
+Disallow: /.env
+Disallow: /config.local.json
+
+# Sitemap location for Google
+Sitemap: https://dinorunner.com/sitemap.xml
+Sitemap: https://dinorunner-netlify.netlify.app/sitemap.xml
+Sitemap: https://dinorunner-vercel.vercel.app/sitemap.xml
+
+# Crawl delay (optional, in seconds)
+Crawl-delay: 1
+
+# Request rate (optional)
+Request-rate: 30/1m
