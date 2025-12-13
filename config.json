@@ -11,8 +11,8 @@
         "max_fall_speed": 20
     },
     "difficulty": {
-        "current_mode": "normal",
-        "difficulty_level": 2
+        "current_mode": "easy",
+        "difficulty_level": 1
     },
     "graphics": {
         "sprite_size_dino": 64,

@@ -22,7 +22,7 @@ python3 launcher.py
 ```
 
 **🌐 Play Online (No Setup Required):**
-- [GitHub Pages](https://YOUR_USERNAME.github.io/dino-runner) - Default deployment
+- [GitHub Pages](https://Code-God-Yay.github.io/dino-runner) - Default deployment
 - [Netlify](https://dinorunner.netlify.app) - Fast CDN
 - [Vercel](https://dino-runner.vercel.app) - Edge network
 - [Tiiny.host](https://tiiny.host) - File share upload

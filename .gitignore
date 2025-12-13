@@ -93,3 +93,5 @@ docker-compose.override.yml
 assets/sprites/.gitkeep
 assets/sounds/.gitkeep
 assets/sheets/.gitkeep
+
+.fake

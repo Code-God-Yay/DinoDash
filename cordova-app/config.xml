@@ -1,0 +1,57 @@
+<?xml version='1.0' encoding='utf-8'?>
+<widget id="com.dinorunner.app" version="2.0.0" xmlns="http://www.w3.org/ns/widgets" xmlns:cdv="http://cordova.apache.org/ns/1.0">
+    <name>Dino Runner</name>
+    <description>
+        🦖 Multi-platform Dinosaur Runner Game - Jump, dodge, and survive!
+    </description>
+    <author email="dev@dinorunner.com" href="https://dinorunner.com">
+        Dino Runner Development Team
+    </author>
+    
+    <content src="index.html" />
+    
+    <!-- Permissions -->
+    <permission name="internet" />
+    <permission name="storage" />
+    <permission name="camera" />
+    
+    <!-- Platform-specific preferences -->
+    <preference name="phonegap-version" value="cli-9.0.0" />
+    <preference name="orientation" value="portrait" />
+    <preference name="fullscreen" value="false" />
+    <preference name="EnableViewportScale" value="true" />
+    <preference name="MediaPlaybackRequiresUserAction" value="false" />
+    
+    <!-- iOS specific -->
+    <platform name="ios">
+        <icon src="assets/sprites/dino.png" width="57" height="57" />
+        <icon src="assets/sprites/dino.png" width="114" height="114" />
+        <preference name="iosPersistentFileLocation" value="Library" />
+    </platform>
+    
+    <!-- Android specific -->
+    <platform name="android">
+        <icon src="assets/sprites/dino.png" density="ldpi" />
+        <icon src="assets/sprites/dino.png" density="mdpi" />
+        <icon src="assets/sprites/dino.png" density="hdpi" />
+        <icon src="assets/sprites/dino.png" density="xhdpi" />
+        <preference name="AndroidPersistentFileLocation" value="Compatibility" />
+        <allow-intent href="market:*" />
+    </platform>
+    
+    <!-- Common plugins -->
+    <plugin name="cordova-plugin-device" spec="^2.0.2" />
+    <plugin name="cordova-plugin-file" spec="^7.0.0" />
+    <plugin name="cordova-plugin-file-transfer" spec="^1.7.1" />
+    <plugin name="cordova-plugin-network-information" spec="^2.0.2" />
+    <plugin name="cordova-plugin-statusbar" spec="^2.4.3" />
+    <plugin name="cordova-plugin-splashscreen" spec="^6.0.0" />
+    
+    <!-- Allow external URLs -->
+    <allow-intent href="http://*/*" />
+    <allow-intent href="https://*/*" />
+    <allow-intent href="tel:*" />
+    <allow-intent href="sms:*" />
+    <allow-intent href="mailto:*" />
+    <allow-intent href="geo:*" />
+</widget>

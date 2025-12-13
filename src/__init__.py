@@ -6,7 +6,13 @@ __version__ = "2.0.0"
 __author__ = "Dino Runner Development Team"
 __description__ = "Professional multi-platform dinosaur runner game with difficulty system"
 
-from .constants import *
+from .constants import (
+    GAME_MODES,
+    STATE_MENU,
+    STATE_PLAYING,
+    STATE_PAUSED,
+    STATE_GAMEOVER,
+)
 from .config import ConfigManager
 from .asset_manager import AssetManager
 from .game_manager import GameManager

@@ -1,0 +1,13 @@
+version: '3.8'
+
+services:
+  dino-app:
+    build: .
+    ports:
+      - "5000:5000"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Production
+      - ASPNETCORE_URLS=http://+:5000
+    volumes:
+      - ./assets/data:/app/assets/data
+    restart: unless-stopped

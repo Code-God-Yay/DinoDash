@@ -7,7 +7,10 @@ Usage: python3 tiiny_deploy.py
 import os
 import sys
 import zipfile
-import requests
+try:
+    import requests
+except ImportError:
+    requests = None
 import json
 from pathlib import Path
 from datetime import datetime
@@ -95,6 +98,10 @@ class TiinyDeployer:
         }
         
         # Method 1: Direct POST
+        if requests is None:
+            print("   requests library not available; cannot perform automated upload")
+            return None
+
         try:
             response = requests.post(
                 UPLOAD_ENDPOINT,
