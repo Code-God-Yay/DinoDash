@@ -3,7 +3,7 @@
 DEPLOYMENT MANAGER - AWS & TIINY.HOST INTEGRATION
 ═══════════════════════════════════════════════════════════════════════════════
 
-Comprehensive deployment management module handling AWS and Tiiny.hos
+Comprehensive deployment management module handling AWS and Tiiny.host
 integration, configuration management, and deployment orchestration.
 
 Features:
@@ -12,7 +12,7 @@ Features:
 - AWS Lambda API integration
 - Tiiny.host file upload and sharing
 - Deployment platform detection and fallback
-- Environment configuration managemen
+- Environment configuration management
 - Health checking and monitoring
 - Error handling and recovery
 
@@ -23,6 +23,7 @@ License: MIT
 """
 
 import os
+import json
 import logging
 import hashlib
 try:
@@ -31,13 +32,14 @@ except ImportError:
     requests = None
 import zipfile
 import io
-from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
-from dataclasses import dataclass
+from typing import Dict, List, Optional, Tuple, Any, TYPE_CHECKING
+from dataclasses import dataclass, asdict
 from enum import Enum
 from datetime import datetime, timedelta
+from pathlib import Path
 
 try:
-    import boto3
+    import boto3 
     from botocore.exceptions import ClientError, NoCredentialsError
 except ImportError:
     boto3 = None
@@ -46,15 +48,15 @@ except ImportError:
 
 if TYPE_CHECKING:
     # These imports are for type checkers only (Pylance/mypy)
-    import requests as _requests  # type: ignore  # noqa: F401
-    import boto3 as _boto3  # type: ignore  # noqa: F401
-    from botocore.exceptions import ClientError as _ClientError  # type: ignore  # noqa: F401
+    import requests as _requests  # type: ignore
+    import boto3 as _boto3  # type: ignore
+    from botocore.exceptions import ClientError as _ClientError  # type: ignore
 
 # Create local alias for RequestException to avoid referencing attribute
 # on `requests` when `requests` is not installed (requests=None)
-if requests is not None:
+try:
     RequestException = requests.RequestException  # type: ignore
-else:
+except Exception:
     RequestException = Exception
 
 from functools import wraps
@@ -75,22 +77,20 @@ from .constants import (
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Configure logging for deployment operations
-# Ensure logs directory exists so FileHandler can open the file without error
-os.makedirs('logs', exist_ok=True)
-
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
         logging.FileHandler('logs/deployment.log'),
-        logging.StreamHandler(),
-    ],
+        logging.StreamHandler()
+    ]
 )
 logger = logging.getLogger(__name__)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # ENUMERATIONS & DATA CLASSES
 # ═══════════════════════════════════════════════════════════════════════════
+
 
 class DeploymentPlatform(Enum):
     """Supported deployment platforms enumeration"""
@@ -100,6 +100,7 @@ class DeploymentPlatform(Enum):
     NETLIFY = 'netlify'
     VERCEL = 'vercel'
     LOCAL = 'local'
+
 
 class DeploymentStatus(Enum):
     """Deployment status enumeration"""
@@ -111,6 +112,8 @@ class DeploymentStatus(Enum):
     UNKNOWN = 'unknown'
 
 @dataclass
+
+
 class DeploymentConfig:
     """
     Deployment configuration container.
@@ -136,23 +139,27 @@ class DeploymentConfig:
     retry_delay: int = 1
 
 @dataclass
+
+
 class UploadResult:
     """Result of file upload operation"""
     success: bool
     file_name: str
-    size_bytes: in
-    upload_time_ms: floa
+    size_bytes: int
+    upload_time_ms: float
     error_message: Optional[str] = None
     url: Optional[str] = None
     etag: Optional[str] = None
 
 @dataclass
+
+
 class DeploymentMetrics:
     """Metrics and statistics for deployment"""
-    total_files: in
-    total_size_bytes: in
-    upload_time_seconds: floa
-    files_skipped: in
+    total_files: int
+    total_size_bytes: int
+    upload_time_seconds: float
+    files_skipped: int
     errors_encountered: List[str]
     platform: DeploymentPlatform
     timestamp: datetime
@@ -160,6 +167,7 @@ class DeploymentMetrics:
 # ═══════════════════════════════════════════════════════════════════════════
 # DECORATORS FOR ERROR HANDLING & RETRY LOGIC
 # ═══════════════════════════════════════════════════════════════════════════
+
 
 def retry_on_failure(max_attempts: int = 3, delay: int = 1):
     """
@@ -199,6 +207,7 @@ def retry_on_failure(max_attempts: int = 3, delay: int = 1):
         return wrapper
     return decorator
 
+
 def log_execution_time(func):
     """
     Decorator to log function execution time.
@@ -214,7 +223,7 @@ def log_execution_time(func):
             result = func(*args, **kwargs)
             elapsed = time.time() - start_time
             logger.debug(f"{func.__name__} completed in {elapsed:.2f}s")
-            return resul
+            return result
         except Exception as e:
             elapsed = time.time() - start_time
             logger.error(f"{func.__name__} failed after {elapsed:.2f}s: {str(e)}")
@@ -225,6 +234,7 @@ def log_execution_time(func):
 # ═══════════════════════════════════════════════════════════════════════════
 # AWS DEPLOYMENT MANAGER
 # ═══════════════════════════════════════════════════════════════════════════
+
 
 class AWSDeploymentManager:
     """
@@ -346,7 +356,7 @@ class AWSDeploymentManager:
             # ClientError may not have response attribute if botocore isn't installed;
             # be defensive to avoid attribute errors.
             response = getattr(e, 'response', None)
-            if response and isinstance(response, dict):
+            if response is not None and isinstance(response, dict):
                 err_info = response.get('Error', {})
                 error_code = err_info.get('Code', 'Unknown')
                 message = err_info.get('Message', str(e))
@@ -421,7 +431,7 @@ class AWSDeploymentManager:
                 KeyConditionExpression='mode = :mode',
                 ExpressionAttributeValues={':mode': mode},
                 ScanIndexForward=False,
-                Limit=limi
+                Limit=limit
             )
 
             return response.get('Items', [])
@@ -477,6 +487,7 @@ class AWSDeploymentManager:
 # TIINY.HOST DEPLOYMENT MANAGER
 # ═══════════════════════════════════════════════════════════════════════════
 
+
 class TiinyDeploymentManager:
     """
     Manages Tiiny.host deployment operations.
@@ -509,7 +520,7 @@ class TiinyDeploymentManager:
             Tuple of (BytesIO buffer, size in bytes)
 
         Raises:
-            FileNotFoundError: If source directory doesn't exis
+            FileNotFoundError: If source directory doesn't exist
         """
         if not os.path.isdir(source_dir):
             raise FileNotFoundError(f"Directory not found: {source_dir}")
@@ -570,7 +581,7 @@ class TiinyDeploymentManager:
             response = requests.post(
                 self.upload_endpoint,
                 files=files,
-                timeout=self.config.timeou
+                timeout=self.config.timeout
             )
 
             if response.status_code == 200:
@@ -601,28 +612,24 @@ class TiinyDeploymentManager:
         """
         import re
 
-        # Try to find URL in HTML. Prefer patterns that capture full URLs (with paths)
-        # before simpler domain-only matches to avoid truncation.
+        # Try to find URL in HTML
         patterns = [
-            r'"url"\s*:\s*"(https://[^"]+)"',
-            r'location\.href\s*=\s*"(https://[^"]+)"',
             r'https://[a-zA-Z0-9]+\.tiiny\.host',
+            r'"url"\s*:\s*"(https://[^"]+)"',
+            r'location\.href\s*=\s*"(https://[^"]+)"'
         ]
 
         for pattern in patterns:
             match = re.search(pattern, html_content)
-            if not match:
-                continue
+            if match:
+                return match.group(1) if '://' in match.group(0) else match.group(1)
 
-            # If the regex contains a capturing group (e.g., (https://...)), return it.
-            # Otherwise return the full matched text (group 0).
-            if match.lastindex and match.lastindex >= 1:
-                return match.group(1)
-            return match.group(0)
+        return None
 
 # ═══════════════════════════════════════════════════════════════════════════
 # UNIVERSAL DEPLOYMENT MANAGER
 # ═══════════════════════════════════════════════════════════════════════════
+
 
 class UniversalDeploymentManager:
     """
@@ -746,17 +753,18 @@ class UniversalDeploymentManager:
 # MODULE-LEVEL UTILITY FUNCTIONS
 # ═══════════════════════════════════════════════════════════════════════════
 
+
 def get_deployment_manager() -> UniversalDeploymentManager:
     """
     Factory function to get deployment manager instance.
 
     Returns:
-        UniversalDeploymentManager configured for current environmen
+        UniversalDeploymentManager configured for current environment
     """
     return UniversalDeploymentManager()
 
 if __name__ == '__main__':
-    # Test deploymen
+    # Test deployment
     manager = get_deployment_manager()
     success, message = manager.deploy('./web')
     print(f"Deployment: {message}")
