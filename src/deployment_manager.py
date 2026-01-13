@@ -23,7 +23,6 @@ License: MIT
 """
 
 import os
-import json
 import logging
 import hashlib
 try:
@@ -32,14 +31,13 @@ except ImportError:
     requests = None
 import zipfile
 import io
-from typing import Dict, List, Optional, Tuple, Any, TYPE_CHECKING
-from dataclasses import dataclass, asdict
+from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
+from dataclasses import dataclass
 from enum import Enum
 from datetime import datetime, timedelta
-from pathlib import Path
 
 try:
-    import boto3 
+    import boto3
     from botocore.exceptions import ClientError, NoCredentialsError
 except ImportError:
     boto3 = None
@@ -48,9 +46,9 @@ except ImportError:
 
 if TYPE_CHECKING:
     # These imports are for type checkers only (Pylance/mypy)
-    import requests as _requests  # type: ignore
-    import boto3 as _boto3  # type: ignore
-    from botocore.exceptions import ClientError as _ClientError  # type: ignore
+    import requests as _requests  # type: ignore  # noqa: F401
+    import boto3 as _boto3  # type: ignore  # noqa: F401
+    from botocore.exceptions import ClientError as _ClientError  # type: ignore  # noqa: F401
 
 # Create local alias for RequestException to avoid referencing attribute
 # on `requests` when `requests` is not installed (requests=None)
@@ -77,13 +75,16 @@ from .constants import (
 # ═══════════════════════════════════════════════════════════════════════════
 
 # Configure logging for deployment operations
+# Ensure logs directory exists so FileHandler can open the file without error
+os.makedirs('logs', exist_ok=True)
+
 logging.basicConfig(
     level=logging.INFO,
     format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
     handlers=[
         logging.FileHandler('logs/deployment.log'),
-        logging.StreamHandler()
-    ]
+        logging.StreamHandler(),
+    ],
 )
 logger = logging.getLogger(__name__)
 
@@ -112,8 +113,6 @@ class DeploymentStatus(Enum):
     UNKNOWN = 'unknown'
 
 @dataclass
-
-
 class DeploymentConfig:
     """
     Deployment configuration container.
@@ -139,8 +138,6 @@ class DeploymentConfig:
     retry_delay: int = 1
 
 @dataclass
-
-
 class UploadResult:
     """Result of file upload operation"""
     success: bool
@@ -152,8 +149,6 @@ class UploadResult:
     etag: Optional[str] = None
 
 @dataclass
-
-
 class DeploymentMetrics:
     """Metrics and statistics for deployment"""
     total_files: int
