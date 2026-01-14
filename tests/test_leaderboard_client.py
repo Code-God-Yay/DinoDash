@@ -1,6 +1,6 @@
+import importlib
 import json
 import types
-import importlib
 
 from src import leaderboard_client as client
 
@@ -26,19 +26,19 @@ class DummyRequests:
 
     def get(self, url, timeout=None):
         self.last_get = (url, timeout)
-        return DummyResponse(ok=True, payload=[{'name': 'Alice', 'score': 10000}])
+        return DummyResponse(ok=True, payload=[{"name": "Alice", "score": 10000}])
 
 
 def test_submit_score_monkeypatch(monkeypatch):
     dr = DummyRequests()
-    monkeypatch.setitem(client.__dict__, '_requests_available', lambda: dr)
-    assert client.submit_score('Bob', 123, 'normal') is True
+    monkeypatch.setitem(client.__dict__, "_requests_available", lambda: dr)
+    assert client.submit_score("Bob", 123, "normal") is True
     assert dr.last_post is not None
 
 
 def test_get_top(monkeypatch):
     dr = DummyRequests()
-    monkeypatch.setitem(client.__dict__, '_requests_available', lambda: dr)
-    res = client.get_top('global', limit=5)
+    monkeypatch.setitem(client.__dict__, "_requests_available", lambda: dr)
+    res = client.get_top("global", limit=5)
     assert isinstance(res, list)
-    assert res[0]['name'] == 'Alice'
+    assert res[0]["name"] == "Alice"

@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("DinoRunner")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+de94718c17d2df2821ccc136a98f4c93eca88f1d")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+2e4c0e4b0098d021186acc6db3f8b012c598aa47")]
 [assembly: System.Reflection.AssemblyProductAttribute("DinoRunner")]
 [assembly: System.Reflection.AssemblyTitleAttribute("DinoRunner")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

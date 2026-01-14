@@ -1,6 +1,8 @@
 """Unit tests for src.game_manager"""
+
 import pytest
-from src.game_manager import GameObject, GameManager
+
+from src.game_manager import GameManager, GameObject
 
 
 def test_gameobject_init():
@@ -24,8 +26,6 @@ def test_game_manager_init():
     """Test GameManager initialization with required args."""
     gm = GameManager(screen_width=800, screen_height=600)
     assert gm is not None
-    assert hasattr(gm, 'dino')
-    assert hasattr(gm, 'score')
+    assert hasattr(gm, "dino")
+    assert hasattr(gm, "score")
     assert gm.score == 0
-
-

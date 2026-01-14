@@ -1,6 +1,6 @@
 import json
 import os
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from typing import Any, Dict
 
 
@@ -16,10 +16,10 @@ class Settings:
     show_fps: bool = False
 
     @classmethod
-    def load(cls, path: str = 'config.json') -> 'Settings':
+    def load(cls, path: str = "config.json") -> "Settings":
         try:
             if os.path.exists(path):
-                with open(path, 'r') as f:
+                with open(path, "r") as f:
                     data = json.load(f)
                     # filter unknown fields
                     known = {k: v for k, v in data.items() if k in cls.__annotations__}
@@ -28,11 +28,11 @@ class Settings:
             pass
         return cls()
 
-    def save(self, path: str = 'config.json') -> bool:
+    def save(self, path: str = "config.json") -> bool:
         try:
-            dirpath = os.path.dirname(path) or '.'
+            dirpath = os.path.dirname(path) or "."
             os.makedirs(dirpath, exist_ok=True)
-            with open(path, 'w') as f:
+            with open(path, "w") as f:
                 json.dump(asdict(self), f, indent=2)
             return True
         except Exception:

@@ -22,19 +22,20 @@ License: MIT
 ═══════════════════════════════════════════════════════════════════════════════
 """
 
-import os
-import logging
 import hashlib
+import logging
+import os
+
 try:
     import requests
 except ImportError:
     requests = None
-import zipfile
 import io
-from typing import Dict, List, Optional, Tuple, TYPE_CHECKING
+import zipfile
 from dataclasses import dataclass
-from enum import Enum
 from datetime import datetime, timedelta
+from enum import Enum
+from typing import TYPE_CHECKING, Dict, List, Optional, Tuple
 
 try:
     import boto3
@@ -46,9 +47,10 @@ except ImportError:
 
 if TYPE_CHECKING:
     # These imports are for type checkers only (Pylance/mypy)
-    import requests as _requests  # type: ignore  # noqa: F401
     import boto3 as _boto3  # type: ignore  # noqa: F401
-    from botocore.exceptions import ClientError as _ClientError  # type: ignore  # noqa: F401
+    import requests as _requests  # type: ignore  # noqa: F401
+    from botocore.exceptions import \
+        ClientError as _ClientError  # type: ignore  # noqa: F401
 
 # Create local alias for RequestException to avoid referencing attribute
 # on `requests` when `requests` is not installed (requests=None)
@@ -57,18 +59,12 @@ try:
 except Exception:
     RequestException = Exception
 
-from functools import wraps
 import time
+from functools import wraps
 
-from .constants import (
-    AWS_REGION,
-    AWS_S3_BUCKET,
-    AWS_DYNAMODB_TABLE,
-    AWS_LAMBDA_API_ENDPOINT,
-    AWS_CLOUDFRONT_DOMAIN,
-    TIINY_UPLOAD_ENDPOINT,
-    TIINY_MAX_FILE_SIZE,
-)
+from .constants import (AWS_CLOUDFRONT_DOMAIN, AWS_DYNAMODB_TABLE,
+                        AWS_LAMBDA_API_ENDPOINT, AWS_REGION, AWS_S3_BUCKET,
+                        TIINY_MAX_FILE_SIZE, TIINY_UPLOAD_ENDPOINT)
 
 # ═══════════════════════════════════════════════════════════════════════════
 # LOGGING CONFIGURATION
@@ -76,13 +72,13 @@ from .constants import (
 
 # Configure logging for deployment operations
 # Ensure logs directory exists so FileHandler can open the file without error
-os.makedirs('logs', exist_ok=True)
+os.makedirs("logs", exist_ok=True)
 
 logging.basicConfig(
     level=logging.INFO,
-    format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
     handlers=[
-        logging.FileHandler('logs/deployment.log'),
+        logging.FileHandler("logs/deployment.log"),
         logging.StreamHandler(),
     ],
 )
@@ -95,22 +91,24 @@ logger = logging.getLogger(__name__)
 
 class DeploymentPlatform(Enum):
     """Supported deployment platforms enumeration"""
-    AWS = 'aws'
-    TIINY = 'tiiny'
-    GITHUB_PAGES = 'github_pages'
-    NETLIFY = 'netlify'
-    VERCEL = 'vercel'
-    LOCAL = 'local'
+
+    AWS = "aws"
+    TIINY = "tiiny"
+    GITHUB_PAGES = "github_pages"
+    NETLIFY = "netlify"
+    VERCEL = "vercel"
+    LOCAL = "local"
 
 
 class DeploymentStatus(Enum):
     """Deployment status enumeration"""
-    PENDING = 'pending'
-    IN_PROGRESS = 'in_progress'
-    SUCCESS = 'success'
-    FAILED = 'failed'
-    ROLLBACK = 'rollback'
-    UNKNOWN = 'unknown'
+
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    SUCCESS = "success"
+    FAILED = "failed"
+    ROLLBACK = "rollback"
+    UNKNOWN = "unknown"
 
 
 @dataclass
@@ -127,6 +125,7 @@ class DeploymentConfig:
         compression_enabled: Whether to enable compression
         encryption_enabled: Whether to enable encryption
     """
+
     platform: DeploymentPlatform
     region: str
     bucket_name: str
@@ -142,6 +141,7 @@ class DeploymentConfig:
 @dataclass
 class UploadResult:
     """Result of file upload operation"""
+
     success: bool
     file_name: str
     size_bytes: int
@@ -154,6 +154,7 @@ class UploadResult:
 @dataclass
 class DeploymentMetrics:
     """Metrics and statistics for deployment"""
+
     total_files: int
     total_size_bytes: int
     upload_time_seconds: float
@@ -161,6 +162,7 @@ class DeploymentMetrics:
     errors_encountered: List[str]
     platform: DeploymentPlatform
     timestamp: datetime
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # DECORATORS FOR ERROR HANDLING & RETRY LOGIC
@@ -180,6 +182,7 @@ def retry_on_failure(max_attempts: int = 3, delay: int = 1):
         def upload_file(self, file_path: str) -> bool:
             ...
     """
+
     def decorator(func):
         @wraps(func)
         def wrapper(*args, **kwargs):
@@ -188,7 +191,9 @@ def retry_on_failure(max_attempts: int = 3, delay: int = 1):
 
             while attempt < max_attempts:
                 try:
-                    logger.debug(f"Attempt {attempt + 1}/{max_attempts} for {func.__name__}")
+                    logger.debug(
+                        f"Attempt {attempt + 1}/{max_attempts} for {func.__name__}"
+                    )
                     return func(*args, **kwargs)
 
                 except (RequestException, ClientError) as e:
@@ -198,11 +203,14 @@ def retry_on_failure(max_attempts: int = 3, delay: int = 1):
                         logger.error(f"Failed after {max_attempts} attempts: {str(e)}")
                         raise
 
-                    logger.warning(f"Attempt {attempt} failed: {str(e)}. Retrying in {current_delay}s...")
+                    logger.warning(
+                        f"Attempt {attempt} failed: {str(e)}. Retrying in {current_delay}s..."
+                    )
                     time.sleep(current_delay)
                     current_delay *= 2  # Exponential backoff
 
         return wrapper
+
     return decorator
 
 
@@ -212,6 +220,7 @@ def log_execution_time(func):
 
     Useful for performance monitoring and optimization.
     """
+
     @wraps(func)
     def wrapper(*args, **kwargs):
         start_time = time.time()
@@ -228,6 +237,7 @@ def log_execution_time(func):
             raise
 
     return wrapper
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # AWS DEPLOYMENT MANAGER
@@ -265,14 +275,16 @@ class AWSDeploymentManager:
 
         try:
             # Initialize AWS clients
-            self.s3_client = boto3.client('s3', region_name=config.region)
-            self.dynamodb = boto3.resource('dynamodb', region_name=config.region)
-            self.lambda_client = boto3.client('lambda', region_name=config.region)
+            self.s3_client = boto3.client("s3", region_name=config.region)
+            self.dynamodb = boto3.resource("dynamodb", region_name=config.region)
+            self.lambda_client = boto3.client("lambda", region_name=config.region)
 
             logger.info(f"AWS clients initialized for region {config.region}")
 
         except NoCredentialsError:
-            logger.error("AWS credentials not found. Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY")
+            logger.error(
+                "AWS credentials not found. Set AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY"
+            )
             raise ValueError("AWS credentials not configured")
         except Exception as e:
             logger.error(f"Failed to initialize AWS clients: {str(e)}")
@@ -301,7 +313,7 @@ class AWSDeploymentManager:
                     file_name=os.path.basename(file_path),
                     size_bytes=0,
                     upload_time_ms=0,
-                    error_message=error_msg
+                    error_message=error_msg,
                 )
 
             # Get file size
@@ -309,14 +321,16 @@ class AWSDeploymentManager:
 
             # Upload to S3
             if self.s3_client is None:
-                error_msg = "AWS S3 client not initialized (boto3 missing or init failed)"
+                error_msg = (
+                    "AWS S3 client not initialized (boto3 missing or init failed)"
+                )
                 logger.error(error_msg)
                 return UploadResult(
                     success=False,
                     file_name=os.path.basename(file_path),
                     size_bytes=0,
                     upload_time_ms=0,
-                    error_message=error_msg
+                    error_message=error_msg,
                 )
 
             start_time = time.time()
@@ -325,21 +339,22 @@ class AWSDeploymentManager:
                 file_path,
                 self.config.bucket_name,
                 s3_key,
-                ExtraArgs={'ContentType': self._get_content_type(file_path)}
+                ExtraArgs={"ContentType": self._get_content_type(file_path)},
             )
 
             upload_time_ms = (time.time() - start_time) * 1000
 
             # Get ETag for integrity verification
             response = self.s3_client.head_object(
-                Bucket=self.config.bucket_name,
-                Key=s3_key
+                Bucket=self.config.bucket_name, Key=s3_key
             )
 
             # Generate CDN URL
             cdn_url = self._generate_cdn_url(s3_key)
 
-            logger.info(f"Successfully uploaded {file_path} to s3://{self.config.bucket_name}/{s3_key}")
+            logger.info(
+                f"Successfully uploaded {file_path} to s3://{self.config.bucket_name}/{s3_key}"
+            )
 
             return UploadResult(
                 success=True,
@@ -347,17 +362,17 @@ class AWSDeploymentManager:
                 size_bytes=file_size,
                 upload_time_ms=upload_time_ms,
                 url=cdn_url,
-                etag=response.get('ETag')
+                etag=response.get("ETag"),
             )
 
         except ClientError as e:
             # ClientError may not have response attribute if botocore isn't installed;
             # be defensive to avoid attribute errors.
-            response = getattr(e, 'response', None)
+            response = getattr(e, "response", None)
             if response is not None and isinstance(response, dict):
-                err_info = response.get('Error', {})
-                error_code = err_info.get('Code', 'Unknown')
-                message = err_info.get('Message', str(e))
+                err_info = response.get("Error", {})
+                error_code = err_info.get("Code", "Unknown")
+                message = err_info.get("Message", str(e))
                 error_msg = f"AWS error ({error_code}): {message}"
             else:
                 error_msg = f"AWS ClientError: {str(e)}"
@@ -368,7 +383,7 @@ class AWSDeploymentManager:
                 file_name=os.path.basename(file_path),
                 size_bytes=0,
                 upload_time_ms=0,
-                error_message=error_msg
+                error_message=error_msg,
             )
 
     @retry_on_failure(max_attempts=3, delay=1)
@@ -386,17 +401,19 @@ class AWSDeploymentManager:
         """
         try:
             if self.dynamodb is None:
-                logger.error("DynamoDB client not initialized (boto3 missing or init failed)")
+                logger.error(
+                    "DynamoDB client not initialized (boto3 missing or init failed)"
+                )
                 return False
             table = self.dynamodb.Table(AWS_DYNAMODB_TABLE)  # type: ignore
 
             item = {
-                'player_id': hashlib.md5(player_name.encode()).hexdigest(),
-                'player_name': player_name,
-                'score': score,
-                'mode': mode,
-                'timestamp': datetime.utcnow().isoformat(),
-                'ttl': int((datetime.utcnow() + timedelta(days=30)).timestamp())
+                "player_id": hashlib.md5(player_name.encode()).hexdigest(),
+                "player_name": player_name,
+                "score": score,
+                "mode": mode,
+                "timestamp": datetime.utcnow().isoformat(),
+                "ttl": int((datetime.utcnow() + timedelta(days=30)).timestamp()),
             }
 
             table.put_item(Item=item)
@@ -421,18 +438,20 @@ class AWSDeploymentManager:
         """
         try:
             if self.dynamodb is None:
-                logger.error("DynamoDB client not initialized (boto3 missing or init failed)")
+                logger.error(
+                    "DynamoDB client not initialized (boto3 missing or init failed)"
+                )
                 return []
             table = self.dynamodb.Table(AWS_DYNAMODB_TABLE)  # type: ignore
 
             response = table.query(
-                KeyConditionExpression='mode = :mode',
-                ExpressionAttributeValues={':mode': mode},
+                KeyConditionExpression="mode = :mode",
+                ExpressionAttributeValues={":mode": mode},
                 ScanIndexForward=False,
-                Limit=limit
+                Limit=limit,
             )
 
-            return response.get('Items', [])
+            return response.get("Items", [])
 
         except ClientError as e:
             logger.error(f"Failed to retrieve leaderboard from DynamoDB: {str(e)}")
@@ -450,24 +469,24 @@ class AWSDeploymentManager:
         """
         ext = os.path.splitext(file_path)[1].lower()
         content_types = {
-            '.html': 'text/html; charset=utf-8',
-            '.css': 'text/css; charset=utf-8',
-            '.js': 'application/javascript; charset=utf-8',
-            '.json': 'application/json; charset=utf-8',
-            '.png': 'image/png',
-            '.jpg': 'image/jpeg',
-            '.jpeg': 'image/jpeg',
-            '.gif': 'image/gif',
-            '.svg': 'image/svg+xml',
-            '.ico': 'image/x-icon',
-            '.woff': 'font/woff',
-            '.woff2': 'font/woff2',
-            '.ttf': 'font/ttf',
-            '.eot': 'application/vnd.ms-fontobject',
-            '.zip': 'application/zip',
-            '.gz': 'application/gzip',
+            ".html": "text/html; charset=utf-8",
+            ".css": "text/css; charset=utf-8",
+            ".js": "application/javascript; charset=utf-8",
+            ".json": "application/json; charset=utf-8",
+            ".png": "image/png",
+            ".jpg": "image/jpeg",
+            ".jpeg": "image/jpeg",
+            ".gif": "image/gif",
+            ".svg": "image/svg+xml",
+            ".ico": "image/x-icon",
+            ".woff": "font/woff",
+            ".woff2": "font/woff2",
+            ".ttf": "font/ttf",
+            ".eot": "application/vnd.ms-fontobject",
+            ".zip": "application/zip",
+            ".gz": "application/gzip",
         }
-        return content_types.get(ext, 'application/octet-stream')
+        return content_types.get(ext, "application/octet-stream")
 
     def _generate_cdn_url(self, s3_key: str) -> str:
         """
@@ -480,6 +499,7 @@ class AWSDeploymentManager:
             Full CDN URL
         """
         return f"https://{AWS_CLOUDFRONT_DOMAIN}/{s3_key}"
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # TIINY.HOST DEPLOYMENT MANAGER
@@ -527,18 +547,22 @@ class TiinyDeploymentManager:
 
         buffer = io.BytesIO()
 
-        with zipfile.ZipFile(buffer, 'w', zipfile.ZIP_DEFLATED) as zip_file:
+        with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as zip_file:
             # Walk directory and add files
             for root, dirs, files in os.walk(source_dir):
                 # Skip unnecessary directories
-                dirs[:] = [d for d in dirs if d not in ['.git', '__pycache__', 'node_modules', '.venv']]
+                dirs[:] = [
+                    d
+                    for d in dirs
+                    if d not in [".git", "__pycache__", "node_modules", ".venv"]
+                ]
 
                 for file in files:
                     file_path = os.path.join(root, file)
                     arc_name = os.path.relpath(file_path, source_dir)
 
                     # Skip certain file types
-                    if not file.endswith(('.pyc', '.pyo', '.pyd', '.so')):
+                    if not file.endswith((".pyc", ".pyo", ".pyd", ".so")):
                         zip_file.write(file_path, arcname=arc_name)
                         logger.debug(f"Added {arc_name}")
 
@@ -554,7 +578,9 @@ class TiinyDeploymentManager:
         return buffer, size
 
     @retry_on_failure(max_attempts=3, delay=2)
-    def upload_deployment(self, archive_buffer: io.BytesIO, archive_name: str) -> Tuple[bool, Optional[str]]:
+    def upload_deployment(
+        self, archive_buffer: io.BytesIO, archive_name: str
+    ) -> Tuple[bool, Optional[str]]:
         """
         Upload deployment archive to Tiiny.host.
 
@@ -568,24 +594,30 @@ class TiinyDeploymentManager:
         try:
             logger.info(f"Uploading {archive_name} to Tiiny.host")
 
-            files = {
-                'file': (archive_name, archive_buffer, 'application/zip')
-            }
+            files = {"file": (archive_name, archive_buffer, "application/zip")}
 
             if requests is None:
-                logger.error("requests library not available; cannot upload to Tiiny.host")
+                logger.error(
+                    "requests library not available; cannot upload to Tiiny.host"
+                )
                 return False, None
 
             response = requests.post(
-                self.upload_endpoint,
-                files=files,
-                timeout=self.config.timeout
+                self.upload_endpoint, files=files, timeout=self.config.timeout
             )
 
             if response.status_code == 200:
                 # Parse response to get share URL
-                data = response.json() if response.headers.get('content-type') == 'application/json' else {}
-                share_url = data.get('url') or data.get('share_url') or self._extract_url_from_html(response.text)
+                data = (
+                    response.json()
+                    if response.headers.get("content-type") == "application/json"
+                    else {}
+                )
+                share_url = (
+                    data.get("url")
+                    or data.get("share_url")
+                    or self._extract_url_from_html(response.text)
+                )
 
                 logger.info(f"Upload successful. Share URL: {share_url}")
                 return True, share_url
@@ -614,7 +646,7 @@ class TiinyDeploymentManager:
         patterns = [
             r'"url"\s*:\s*"(https://[^"]+)"',
             r'location\.href\s*=\s*"(https://[^"]+)"',
-            r'https://[a-zA-Z0-9]+\.tiiny\.host(?:/[^\s"\'<>]*)?'
+            r'https://[a-zA-Z0-9]+\.tiiny\.host(?:/[^\s"\'<>]*)?',
         ]
 
         for pattern in patterns:
@@ -626,6 +658,7 @@ class TiinyDeploymentManager:
                 return match.group(0)
 
         return None
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # UNIVERSAL DEPLOYMENT MANAGER
@@ -673,22 +706,22 @@ class UniversalDeploymentManager:
             DeploymentConfig for detected platform
         """
         # Check AWS credentials
-        if os.getenv('AWS_ACCESS_KEY_ID') and os.getenv('AWS_SECRET_ACCESS_KEY'):
+        if os.getenv("AWS_ACCESS_KEY_ID") and os.getenv("AWS_SECRET_ACCESS_KEY"):
             logger.info("AWS credentials detected, using AWS deployment")
             return DeploymentConfig(
                 platform=DeploymentPlatform.AWS,
-                region=os.getenv('AWS_REGION', AWS_REGION),
-                bucket_name=os.getenv('AWS_S3_BUCKET', AWS_S3_BUCKET),
-                api_endpoint=AWS_LAMBDA_API_ENDPOINT
+                region=os.getenv("AWS_REGION", AWS_REGION),
+                bucket_name=os.getenv("AWS_S3_BUCKET", AWS_S3_BUCKET),
+                api_endpoint=AWS_LAMBDA_API_ENDPOINT,
             )
 
         # Default to Tiiny
         logger.info("No AWS credentials found, defaulting to Tiiny.host")
         return DeploymentConfig(
             platform=DeploymentPlatform.TIINY,
-            region='n/a',
-            bucket_name='tiiny',
-            api_endpoint=TIINY_UPLOAD_ENDPOINT
+            region="n/a",
+            bucket_name="tiiny",
+            api_endpoint=TIINY_UPLOAD_ENDPOINT,
         )
 
     @log_execution_time
@@ -734,8 +767,7 @@ class UniversalDeploymentManager:
 
             # Upload archive
             success, share_url = self.platform_manager.upload_deployment(
-                archive,
-                f"dino-runner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.zip"
+                archive, f"dino-runner-{datetime.now().strftime('%Y%m%d-%H%M%S')}.zip"
             )
 
             if success:
@@ -749,6 +781,7 @@ class UniversalDeploymentManager:
             error_msg = f"Tiiny deployment error: {str(e)}"
             logger.error(error_msg)
             return False, error_msg
+
 
 # ═══════════════════════════════════════════════════════════════════════════
 # MODULE-LEVEL UTILITY FUNCTIONS
@@ -765,8 +798,8 @@ def get_deployment_manager() -> UniversalDeploymentManager:
     return UniversalDeploymentManager()
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     # Test deployment
     manager = get_deployment_manager()
-    success, message = manager.deploy('./web')
+    success, message = manager.deploy("./web")
     print(f"Deployment: {message}")

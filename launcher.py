@@ -10,23 +10,23 @@ Run this file to start the entire game ecosystem:
 Usage: python3 launcher.py
 """
 
+import importlib
 import os
 import sys
-import webbrowser
-import time
-import importlib
-from pathlib import Path
-from http.server import HTTPServer, SimpleHTTPRequestHandler
 import threading
+import time
+import webbrowser
+from http.server import HTTPServer, SimpleHTTPRequestHandler
+from pathlib import Path
 
 
 class GameLauncher:
     def __init__(self):
         self.base_dir = Path(__file__).parent
-        self.web_dir = self.base_dir / 'web'
-        self.src_dir = self.base_dir / 'src'
+        self.web_dir = self.base_dir / "web"
+        self.src_dir = self.base_dir / "src"
         self.port = 8000
-        self.host = 'localhost'
+        self.host = "localhost"
 
     def check_dependencies(self):
         """Check if required dependencies are installed"""
@@ -34,10 +34,10 @@ class GameLauncher:
         missing = []
 
         try:
-            importlib.import_module('pygame')
+            importlib.import_module("pygame")
             print("✅ pygame installed")
         except ImportError:
-            missing.append('pygame')
+            missing.append("pygame")
 
         print("✅ All required packages available\n")
 
@@ -57,9 +57,9 @@ class GameLauncher:
         class MyHTTPRequestHandler(SimpleHTTPRequestHandler):
             def end_headers(self):
                 # Add CORS headers
-                self.send_header('Access-Control-Allow-Origin', '*')
-                self.send_header('Access-Control-Allow-Methods', 'GET, POST, OPTIONS')
-                self.send_header('Cache-Control', 'no-store, no-cache, must-revalidate')
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
                 super().end_headers()
 
             def log_message(self, format, *args):
@@ -76,7 +76,7 @@ class GameLauncher:
     def open_browser(self):
         """Open game in default browser after server starts"""
         time.sleep(2)  # Wait for server to star
-        url = 'http://{}:{}/index.html'.format(self.host, self.port)
+        url = "http://{}:{}/index.html".format(self.host, self.port)
         print("\n🎮 Opening browser: {}\n".format(url))
         webbrowser.open(url)
 
@@ -129,9 +129,11 @@ class GameLauncher:
         sys.path.insert(0, str(self.src_dir.parent))
 
         try:
-            from src import GameManager
-            from src.constants import WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_CAPTION, TARGET_FPS
             import pygame
+
+            from src import GameManager
+            from src.constants import (TARGET_FPS, WINDOW_CAPTION,
+                                       WINDOW_HEIGHT, WINDOW_WIDTH)
 
             pygame.init()
             pygame.mixer.init()
@@ -172,6 +174,7 @@ class GameLauncher:
         except Exception as e:
             print(f"❌ Error starting desktop game: {e}")
             import traceback
+
             traceback.print_exc()
             sys.exit(1)
 
@@ -202,11 +205,11 @@ class GameLauncher:
 
         choice = input("Enter your choice (1-3): ").strip()
 
-        if choice == '1':
+        if choice == "1":
             self.run_web_only()
-        elif choice == '2':
+        elif choice == "2":
             self.run_desktop_only()
-        elif choice == '3':
+        elif choice == "3":
             self.run_both()
         else:
             print("❌ Invalid choice. Please enter 1, 2, or 3.")
@@ -224,6 +227,7 @@ def main():
     except Exception as e:
         print(f"\n❌ Fatal error: {e}")
         import traceback
+
         traceback.print_exc()
         sys.exit(1)
 

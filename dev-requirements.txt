@@ -1,0 +1,4 @@
+# Development / Lint / Formatting Dependencies
+black
+isort
+pre-commit

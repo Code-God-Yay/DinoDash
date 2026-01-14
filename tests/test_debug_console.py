@@ -1,7 +1,11 @@
 """Unit tests for src.debug_console"""
-import pytest
+
 import time
-from src.debug_console import DebugConsole, init_debug, get_debug, debug_log, debug_watch
+
+import pytest
+
+from src.debug_console import (DebugConsole, debug_log, debug_watch, get_debug,
+                               init_debug)
 
 
 def test_debug_console_init():
