@@ -199,8 +199,27 @@ function gameLoop() {
  * Update game logic
  */
 function updateGame() {
-  // TODO: Update player position, obstacles, collisions, etc.
+  // Simple player physics for the preview / demo
+  if (!gameState.player) {
+    gameState.player = { x: 50, y: gameState.canvas.height - 100, vy: 0, onGround: true };
+  }
+  const player = gameState.player;
+  // Gravity
+  player.vy += 0.8; // gravity
+  player.y += player.vy;
+  if (player.y >= gameState.canvas.height - 100) {
+    player.y = gameState.canvas.height - 100;
+    player.vy = 0;
+    player.onGround = true;
+  }
+  // simple auto-jump occasionally for demo
+  if (Math.random() < 0.01 && player.onGround) {
+    player.vy = -12;
+    player.onGround = false;
+  }
+  // Increment score for demo purposes
   gameState.score += 1;
+  updateGameUI();
 }
 
 /**

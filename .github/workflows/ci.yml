@@ -1,0 +1,61 @@
+name: CI
+
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: [3.10]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: ${{ matrix.python-version }}
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt || true
+          pip install pytest
+      - name: Run pytest
+        run: pytest -q
+
+  web-smoke:
+    runs-on: ubuntu-latest
+    needs: tests
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '18.x'
+      - name: Install Playwright
+        working-directory: web
+        run: |
+          npm ci
+          npx playwright install --with-deps
+      - name: Install ffmpeg (for preview generation)
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Generate preview video and stage for web server
+        run: |
+          chmod +x ./scripts/generate_preview_video.sh
+          ./scripts/generate_preview_video.sh
+          mkdir -p web/assets/videos
+          cp assets/videos/preview.mp4 web/assets/videos/preview.mp4
+      - name: Upload preview artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-video
+          path: web/assets/videos/preview.mp4
+      - name: Start static server
+        working-directory: web
+        run: |
+          npx http-server -p 8000 &
+          sleep 2
+      - name: Run Playwright tests
+        working-directory: web
+        run: |
+          npx playwright test --reporter=list

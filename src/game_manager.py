@@ -508,20 +508,14 @@ class GameManager:
 
     def _submit_score_to_leaderboard(self):
         """Submit score to the leaderboard server"""
-        if requests is None:
-            logger.warning("requests library not installed, cannot submit to leaderboard")
-            return
-        
-        player_name = "DinoPlayer"
-        score_data = {"player": player_name, "score": self.score}
         try:
-            response = requests.post("http://localhost:8001/submit-score", json=score_data, timeout=5)
-            if response.status_code == 200:
-                print("Score submitted successfully")
-            else:
-                print(f"Failed to submit score: {response.status_code} - {response.text}")
-        except Exception as e:
-            print(f"Error connecting to leaderboard server: {e}")
+            from src import leaderboard_client as lb
+            player_name = "DinoPlayer"
+            ok = lb.submit_score(player_name, int(self.score), self._mode)
+            if not ok:
+                logger.warning("Failed to submit score to leaderboard (client returned False)")
+        except Exception:
+            logger.exception("Failed to submit score to leaderboard")
 
     def _update_gameover(self, mouse_pos: Tuple[int, int], mouse_pressed: bool) -> None:
         """Update game over state"""

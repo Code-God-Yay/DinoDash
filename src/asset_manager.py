@@ -24,7 +24,7 @@ Version: 2.0.0
 import os
 import pygame
 import logging
-import urllib.reques
+import urllib.request
 import urllib.error
 import math
 from typing import Dict, Optional, Tuple, Any
@@ -77,6 +77,12 @@ class AssetManager:
         # Ensure pygame is initialized (safe to call multiple times)
         if not pygame.get_init():
             pygame.init()
+        # Ensure mixer is initialized for audio; if it fails, continue gracefully
+        try:
+            if pygame.mixer.get_init() is None:
+                pygame.mixer.init()
+        except Exception as e:
+            logger.warning(f"Pygame mixer init failed: {e}")
         self._ensure_directories()
 
     def _ensure_directories(self) -> None:
@@ -87,9 +93,18 @@ class AssetManager:
 
     def _get_cache_path(self, asset_name: str, asset_type: str = 'sprite') -> str:
         """Get path for cached online asset"""
-        return os.path.join(self.asset_dir, 'cache', f"{asset_type}_{asset_name}.bin")
+        # Use extension hints for audio files to help pygame load from disk if needed
+        ext = '.bin'
+        if asset_type == 'sound':
+            ext = '.wav'
+        elif asset_type == 'sprite':
+            ext = '.png'
+        elif asset_type == 'music':
+            ext = '.mp3'
+        return os.path.join(self.asset_dir, 'cache', f"{asset_type}_{asset_name}{ext}")
 
     def _download_asset(self, name: str, asset_type: str = 'sprite', max_retries: int = 3) -> Optional[bytes]:
+        """Extended download that supports music assets too"""
         """
         Download asset from online CDN with retry logic.
 
@@ -156,11 +171,11 @@ class AssetManager:
 
     def _load_cached_asset(self, name: str, asset_type: str = 'sprite') -> Optional[bytes]:
         """
-        Load previously cached asset for offline use.
+        Load previously cached asset for offline use. Supports music files too.
 
         Args:
             name: Asset identifier
-            asset_type: 'sprite' or 'sound'
+            asset_type: 'sprite', 'sound', or 'music'
 
         Returns:
             Asset bytes or None if not in cache
@@ -175,6 +190,17 @@ class AssetManager:
                     return data
         except IOError as e:
             logger.warning(f"Failed to load cached asset: {e}")
+
+        # Legacy: also check raw cache without extension
+        legacy = os.path.join(self.asset_dir, 'cache', f"{asset_type}_{name}.bin")
+        try:
+            if os.path.exists(legacy):
+                with open(legacy, 'rb') as f:
+                    data = f.read()
+                    logger.info(f"Loaded legacy cached {asset_type} '{name}'")
+                    return data
+        except IOError:
+            pass
 
         return None
 
@@ -294,8 +320,18 @@ class AssetManager:
 
             if asset_data:
                 try:
+                    # If mixer can't load from bytes on this platform, write to cache file and load from disk
                     import io
-                    sound = pygame.mixer.Sound(io.BytesIO(asset_data))
+                    try:
+                        sound = pygame.mixer.Sound(io.BytesIO(asset_data))
+                    except Exception:
+                        cache_path = self._get_cache_path(name, 'sound')
+                        try:
+                            with open(cache_path, 'wb') as f:
+                                f.write(asset_data)
+                            sound = pygame.mixer.Sound(cache_path)
+                        except Exception as e:
+                            logger.warning(f"Failed to materialize online sound to disk: {e}")
                     logger.info(f"Loaded online sound: {name}")
                 except Exception as e:
                     logger.warning(f"Failed to parse online sound data: {e}")
@@ -333,7 +369,7 @@ class AssetManager:
                 for row in range(rows):
                     for col in range(cols):
                         x = col * frame_width
-                        y = row * frame_heigh
+                        y = row * frame_height
                         rect = pygame.Rect(x, y, frame_width, frame_height)
                         frame = sheet.subsurface(rect).copy()
                         frames[frame_index] = frame
@@ -426,7 +462,12 @@ class AssetManager:
             end = (w * 0.35, h * (0.37 + i * 0.12))
             pygame.draw.line(surface, accent, start, end, 2)
 
-    def _draw_pteranodon(self, surface: pygame.Surface, color: Tuple[int, int, int], accent: Tuple[int, int, int]) -> None:
+    def _draw_pteranodon(
+        self,
+        surface: pygame.Surface,
+        color: Tuple[int, int, int],
+        accent: Tuple[int, int, int],
+    ) -> None:
         w, h = surface.get_size()
         wing = [(0, h * 0.6), (w * 0.5, h * 0.2), (w, h * 0.6)]
         pygame.draw.polygon(surface, color, wing)
@@ -468,6 +509,66 @@ class AssetManager:
         """Get sound, loading if necessary"""
         return self.load_sound(name)
 
+    # ----- Music support -----
+    def load_music(self, name: str) -> Optional[str]:
+        """Ensure music is available locally (download/cache if needed) and return a file path or None."""
+        # Local music path
+        local_path = os.path.join(self.asset_dir, 'music', f"{name}.wav")
+
+        if os.path.exists(local_path):
+            return local_path
+
+        # Try cached music
+        cached = self._load_cached_asset(name, 'music')
+        if cached:
+            cache_path = self._get_cache_path(name, 'music')
+            try:
+                with open(cache_path, 'wb') as f:
+                    f.write(cached)
+                return cache_path
+            except Exception as e:
+                logger.warning(f"Failed to write cached music to disk: {e}")
+
+        # Try download
+        data = self._download_asset(name, 'music')
+        if data:
+            cache_path = self._get_cache_path(name, 'music')
+            try:
+                with open(cache_path, 'wb') as f:
+                    f.write(data)
+                return cache_path
+            except Exception as e:
+                logger.warning(f"Failed to write downloaded music to disk: {e}")
+
+        return None
+
+    def play_music(self, name: str, loop: bool = True, volume: float = 0.25) -> bool:
+        """Play music by name (using pygame.mixer.music). Returns True on success."""
+        path = self.load_music(name)
+        if not path:
+            logger.warning(f"Music '{name}' not available")
+            return False
+        try:
+            pygame.mixer.music.load(path)
+            pygame.mixer.music.set_volume(volume)
+            pygame.mixer.music.play(-1 if loop else 0)
+            logger.info(f"Playing music: {name}")
+            return True
+        except Exception as e:
+            logger.warning(f"Failed to play music '{name}': {e}")
+            return False
+
+    def stop_music(self):
+        try:
+            pygame.mixer.music.stop()
+        except Exception:
+            pass
+
+    def set_music_volume(self, volume: float):
+        try:
+            pygame.mixer.music.set_volume(volume)
+        except Exception:
+            pass
     def get_frame(self, sheet_name: str, frame_index: int, cols: int, rows: int,
                   frame_width: int, frame_height: int) -> pygame.Surface:
         """Get specific frame from texture sheet"""

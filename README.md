@@ -44,6 +44,32 @@ pip install -r requirements.txt
 python3 main.py
 ```
 
+### Generating the web preview video
+
+A short preview MP4 is used on the site hero. You can generate one with `ffmpeg`:
+
+```bash
+chmod +x ./scripts/generate_preview_video.sh
+./scripts/generate_preview_video.sh
+```
+
+If you don't have ffmpeg, the repo includes a tiny placeholder at `assets/videos/preview.mp4` and a helper script `scripts/create_placeholder_preview.py` that can write a small placeholder file for test purposes.
+
+### Running Playwright smoke tests (web)
+
+From the `web/` folder:
+
+```bash
+npm ci
+npx playwright install --with-deps
+# start a static server (from web/):
+python -m http.server 8000 &
+# run tests
+npx playwright test --reporter=list
+```
+
+See `web/PLAYWRIGHT.md` for more details.
+
 ---
 
 ## 🏗️ Architecture

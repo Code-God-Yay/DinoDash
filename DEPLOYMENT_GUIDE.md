@@ -238,6 +238,27 @@ pyinstaller --onefile --windowed --name "Dino Runner" main.py
 # Output: dist/Dino Runner (macOS/Linux) or dist/Dino Runner.exe (Windows)
 ```
 
+### macOS .dmg Packaging (Optional)
+
+We provide a helper script to create a simple `.dmg` installer on macOS.
+
+**Usage:**
+
+```bash
+chmod +x ./scripts/make_dmg.sh
+# Example: create a dmg from the 'dist' app folder
+./scripts/make_dmg.sh "dist/Dino Runner.app" "dist/Dino Runner.dmg"
+```
+
+Notes:
+- The script uses `hdiutil` and is macOS-only.
+- For production distribution, you should `codesign` the `.app` and submit it for notarization via Apple to avoid Gatekeeper warnings:
+  - `codesign --deep --force --verbose --sign "Developer ID Application: YOUR NAME (TEAMID)" "dist/Dino Runner.app"`
+  - `xcrun altool --notarize-app -f "dist/Dino Runner.dmg" --primary-bundle-id "com.yourcompany.dinorunner" -u "$APPLE_ID" -p "$APP_SPECIFIC_PASSWORD"`
+  - After notarization, staple the ticket: `xcrun stapler staple "dist/Dino Runner.dmg"`
+- For CI/macOS runners where signing is required, use environment secrets to provide signing identities and app-specific passwords securely.
+- The script is a convenience helper; adapt it for your signing and distribution workflow.
+
 ---
 
 ### Mobile App Distribution

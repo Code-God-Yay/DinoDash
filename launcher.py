@@ -129,7 +129,8 @@ class GameLauncher:
         sys.path.insert(0, str(self.src_dir.parent))
 
         try:
-            from src import GameManager, WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_CAPTION, TARGET_FPS
+            from src import GameManager
+            from src.constants import WINDOW_WIDTH, WINDOW_HEIGHT, WINDOW_CAPTION, TARGET_FPS
             import pygame
 
             pygame.init()

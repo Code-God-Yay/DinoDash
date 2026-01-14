@@ -7,7 +7,9 @@
     <meta name="description" content="🦖 Dino Runner v2.0 - A professional multi-platform dinosaur runner game with multiple difficulties, leaderboards, and amazing graphics. Play online now!">
     <meta name="keywords" content="dino runner, dinosaur game, online game, free game, web game, gaming, casual game, endless runner, fun">
     <meta name="author" content="Dino Runner Development Team">
-    <meta name="robots" content="index, follow">
+    <meta name="robots" content="index, follow, max-image-preview:large">    
+    <!-- Odoo hosting hint: set `odoo_module` when deploying via Odoo and the module should place these files under `static/src` -->
+    <meta name="odoo:module" content="dinorunner_web">
     
     <!-- Open Graph (Social Media) -->
     <meta property="og:type" content="website">
@@ -96,8 +98,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="css/animations.css">
     <link rel="icon" type="image/png" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🦖</text></svg>">
-    <link rel="manifest" href="manifest.json">
-</head>
+    <link rel="manifest" href="manifest.json">    <meta name="theme-color" content="#06101a"></head>
 <body>
     <!-- Navigation -->
     <nav class="navbar">
@@ -138,8 +139,12 @@
                 </div>
             </div>
             <div class="hero-buttons">
-                <button class="btn-play" onclick="startGame('normal')">🎮 Play Now</button>
-                <button class="btn-download">⬇️ Download Desktop</button>
+                <button class="btn-play" data-game-mode="normal">🎮 Play Now</button>
+                <a class="btn-download" href="/downloads/dinorunner-macos.dmg" role="button" aria-label="Download for macOS">⬇️ Download Desktop</a>
+            </div>
+            <div class="hero-hud" aria-live="polite" style="margin-top:12px">
+                <span id="currentMode" style="margin-right:12px;color:#fff">NORMAL</span>
+                <span id="currentScore" style="color:#fff">0</span>
             </div>
             <div class="platform-badges">
                 <span>🌐 Web</span>
@@ -148,8 +153,24 @@
             </div>
         </div>
         <div class="hero-canvas">
-            <canvas id="preview-canvas" width="400" height="300"></canvas>
-        </div>
+                <div style="position:relative;width:100%;max-width:720px;">
+                    <video id="hero-video" width="800" height="400" autoplay muted loop playsinline poster="/assets/images/preview.png" aria-hidden="true" style="border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,0.6);object-fit:cover;">
+                    <source src="/assets/videos/preview.mp4" type="video/mp4">
+                    <!-- Fallback image when video not available -->
+                    <img src="/assets/images/preview.png" alt="Dino preview" />
+                </video>
+                <canvas id="gameCanvas" width="800" height="400" role="img" aria-label="Dino game preview canvas" style="display:none"></canvas>
+                <div id="image-track" data-mouse-down-at="0" data-prev-percentage="0" aria-hidden="false" style="position:absolute;left:50%;top:50%;transform:translate(-10%, -50%);pointer-events:auto;">                        <img class="image" src="https://images.unsplash.com/photo-1524781289445-ddf8f5695861?ixlib=rb-4.0.3&auto=format&fit=crop&w=1770&q=80" alt="Scenic desert 1" draggable="false" />
+                        <img class="image" src="https://images.unsplash.com/photo-1610194352361-4c81a6a8967e?ixlib=rb-4.0.3&auto=format&fit=crop&w=1674&q=80" alt="Scenic desert 2" draggable="false" />
+                        <img class="image" src="https://images.unsplash.com/photo-1618202133208-2907bebba9e1?ixlib=rb-4.0.3&auto=format&fit=crop&w=1770&q=80" alt="Scenic desert 3" draggable="false" />
+                        <img class="image" src="https://images.unsplash.com/photo-1495805442109-bf1cf975750b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1770&q=80" alt="Scenic desert 4" draggable="false" />
+                    </div>
+                </div>
+                <div style="margin-top:10px;display:flex;gap:8px;align-items:center;">
+                    <button id="preview-toggle" class="btn-secondary" aria-pressed="false">▶️ Play Preview</button>
+                    <a class="meta-link" id="source-link" href="https://github.com/dinorunner/Dino_Game" target="_blank" rel="noopener noreferrer" aria-label="View source on GitHub"><i>GH</i><span>Source</span></a>
+                </div>
+            </div>
     </section>
 
     <!-- Features Section -->
@@ -321,25 +342,25 @@
                 <div class="platform-icon">🪟</div>
                 <h3>Windows</h3>
                 <p>Standalone executable for Windows 10/11</p>
-                <button class="btn-download">Download (45MB)</button>
+                <a class="btn-download" href="/downloads/dinorunner-win.exe" aria-label="Download for Windows">Download (45MB)</a>
             </div>
             <div class="download-card">
                 <div class="platform-icon">🍎</div>
                 <h3>macOS</h3>
                 <p>Universal binary for Intel & Apple Silicon</p>
-                <button class="btn-download">Download (42MB)</button>
+                <a class="btn-download" href="/downloads/dinorunner-macos.dmg" aria-label="Download for macOS">Download (42MB)</a>
             </div>
             <div class="download-card">
                 <div class="platform-icon">🐧</div>
                 <h3>Linux</h3>
                 <p>AppImage for all Linux distributions</p>
-                <button class="btn-download">Download (38MB)</button>
+                <a class="btn-download" href="/downloads/dinorunner-linux.AppImage" aria-label="Download for Linux">Download (38MB)</a>
             </div>
             <div class="download-card">
                 <div class="platform-icon">📱</div>
                 <h3>iOS</h3>
                 <p>Coming soon to App Store</p>
-                <button class="btn-secondary" disabled>Coming Soon</button>
+                <button class="btn-secondary" disabled aria-disabled="true">Coming Soon</button>
             </div>
         </div>
     </section>
@@ -383,15 +404,16 @@
         <div class="footer-bottom">
             <p>&copy; 2025 Dino Runner Development Team. All rights reserved. | Version 2.0.0</p>
             <div class="social-links">
-                <a href="https://github.com" target="_blank">GitHub</a>
-                <a href="https://twitter.com" target="_blank">Twitter</a>
-                <a href="https://discord.com" target="_blank">Discord</a>
+                <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub">GitHub</a>
+                <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter">Twitter</a>
+                <a href="https://discord.com" target="_blank" rel="noopener noreferrer" aria-label="Discord">Discord</a>
             </div>
         </div>
     </footer>
 
     <!-- Script imports -->
     <script src="js/main.js"></script>
+    <script src="js/ui.js"></script>
     <script src="js/leaderboard.js"></script>
     <script src="js/asset-manager.js"></script>
     

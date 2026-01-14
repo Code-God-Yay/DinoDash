@@ -112,6 +112,7 @@ class DeploymentStatus(Enum):
     ROLLBACK = 'rollback'
     UNKNOWN = 'unknown'
 
+
 @dataclass
 class DeploymentConfig:
     """
@@ -137,6 +138,7 @@ class DeploymentConfig:
     max_retries: int = 3
     retry_delay: int = 1
 
+
 @dataclass
 class UploadResult:
     """Result of file upload operation"""
@@ -147,6 +149,7 @@ class UploadResult:
     error_message: Optional[str] = None
     url: Optional[str] = None
     etag: Optional[str] = None
+
 
 @dataclass
 class DeploymentMetrics:
@@ -609,15 +612,18 @@ class TiinyDeploymentManager:
 
         # Try to find URL in HTML
         patterns = [
-            r'https://[a-zA-Z0-9]+\.tiiny\.host',
             r'"url"\s*:\s*"(https://[^"]+)"',
-            r'location\.href\s*=\s*"(https://[^"]+)"'
+            r'location\.href\s*=\s*"(https://[^"]+)"',
+            r'https://[a-zA-Z0-9]+\.tiiny\.host(?:/[^\s"\'<>]*)?'
         ]
 
         for pattern in patterns:
             match = re.search(pattern, html_content)
             if match:
-                return match.group(1) if '://' in match.group(0) else match.group(1)
+                # If regex has a capture group, return that; otherwise return the whole match
+                if match.lastindex:
+                    return match.group(1)
+                return match.group(0)
 
         return None
 
@@ -757,6 +763,7 @@ def get_deployment_manager() -> UniversalDeploymentManager:
         UniversalDeploymentManager configured for current environment
     """
     return UniversalDeploymentManager()
+
 
 if __name__ == '__main__':
     # Test deployment

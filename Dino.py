@@ -1,11 +1,17 @@
 import os
-import os
 import pygame
 import warnings
 import math
 import random
-import sys
 import argparse
+# Install a crash handler early so unhandled exceptions get logged
+try:
+    from src.crash_logger import handle_exception as _handle_exception  # type: ignore
+    import sys as _sys  # local alias
+    _sys.excepthook = _handle_exception
+except Exception:
+    # if import fails, continue without crash logging
+    pass
 
 # Initialize
 pygame.init()
@@ -63,27 +69,36 @@ land_sound = None
 hit_sound = None
 
 
-
 # Game states
 MENU, PLAYING, PAUSED, GAMEOVER = 0, 1, 2, 3
 game_state = MENU
+
 
 # Main menu and pause button
 def draw_menu():
     screen.fill(WHITE)
     title = font.render("DINO GAME", True, BLACK)
-    screen.blit(title, (WIDTH // 2 - title.get_width() // 2, 100))
+    screen.blit(title, (WIDTH // 2 - title.get_width() // 2, 80))
     play_text = font.render("Press SPACE to Start", True, BLACK)
-    screen.blit(play_text, (WIDTH // 2 - play_text.get_width() // 2, 200))
+    screen.blit(play_text, (WIDTH // 2 - play_text.get_width() // 2, 170))
     hs_text = font.render(f"Highscore: {highscore}", True, BLACK)
-    screen.blit(hs_text, (WIDTH // 2 - hs_text.get_width() // 2, 250))
+    screen.blit(hs_text, (WIDTH // 2 - hs_text.get_width() // 2, 220))
+
     # Draw Play button (menu only)
-    play_btn_rect = pygame.Rect(WIDTH // 2 - 60, 320, 120, 40)
+    play_btn_rect = pygame.Rect(WIDTH // 2 - 60, 300, 120, 40)
     pygame.draw.rect(screen, (0, 150, 0), play_btn_rect, border_radius=8)
     play_label = font.render("Play", True, WHITE)
     screen.blit(play_label, (play_btn_rect.x + 36, play_btn_rect.y + 6))
+
+    # Draw Settings button
+    settings_btn_rect = pygame.Rect(WIDTH // 2 - 60, 360, 120, 34)
+    pygame.draw.rect(screen, (30, 144, 255), settings_btn_rect, border_radius=8)
+    settings_label = font.render("Settings (O)", True, WHITE)
+    screen.blit(settings_label, (settings_btn_rect.x + 12, settings_btn_rect.y + 4))
+
     pygame.display.flip()
-    return play_btn_rect
+    return play_btn_rect, settings_btn_rect
+
 
 def draw_pause():
     pause_overlay = pygame.Surface((WIDTH, HEIGHT), pygame.SRCALPHA)
@@ -94,6 +109,7 @@ def draw_pause():
     resume_text = font.render("Press P to Resume", True, WHITE)
     screen.blit(resume_text, (WIDTH // 2 - resume_text.get_width() // 2, HEIGHT // 2 + 10))
     pygame.display.flip()
+
 
 def load_image(path, size=None):
     """Load an image and return a Surface or None.
@@ -145,8 +161,10 @@ def load_image(path, size=None):
 
 def flood_fill_remove_background(surf, tolerance=40, sample_point=(0, 0)):
     """Remove a contiguous background color using flood-fill from sample_point with tolerance.
-    This function returns a copy of the surface with the sampled background color made transparent.
-    The algorithm works by reading the top-left pixel color (or sample point), then replacing (>tolerance) contiguous pixels of similar color with alpha=0.
+    This function returns a copy of the surface with the sampled background color
+    made transparent.
+    The algorithm reads a sampled pixel (e.g., top-left) and replaces
+    contiguous pixels within the tolerance with alpha=0.
     Works best for small simple sprites.
     """
     if not surf:
@@ -203,17 +221,19 @@ def remove_blue_bg_from_surface(surf):
         pass
     return surf
 
+
 def load_sound(path):
     try:
         return pygame.mixer.Sound(path)
     except Exception:
         return None
 
+
 # Dino frames (handle a GIF if pillow is installed, otherwise load single image)
 def load_gif_frames(path, size=None):
     frames = []
     try:
-        from PIL import Image # type: ignore
+        from PIL import Image  # type: ignore
         im = Image.open(path)
         n = getattr(im, 'n_frames', 1)
         for frame in range(n):
@@ -234,6 +254,7 @@ def load_gif_frames(path, size=None):
             pass
     return frames
 
+
 # Try loading assets from project directory
 dino_run_path = os.path.join(BASE_DIR, 'Dino_Run.gif')
 cactus_img = load_image(os.path.join(BASE_DIR, 'Cactus.png'))
@@ -249,15 +270,33 @@ bg_img = load_image(os.path.join(BASE_DIR, 'pixel-desert-landscape-8-bit-game-le
 # Auto-detect background music files in the game directory (optional)
 bg_music = None
 music_playing = False
-for f in os.listdir(BASE_DIR):
-    if f.lower().endswith(('.mp3', '.ogg')):
+# Prefer using AssetManager for music and sound management
+try:
+    from src.asset_manager import AssetManager
+    asset_mgr = AssetManager()
+except Exception:
+    asset_mgr = None
+
+# Try to use packaged music in assets/music or generate default
+if asset_mgr:
+    bg_music_path = asset_mgr.load_music('bg_loop')
+    if bg_music_path:
         try:
-            pygame.mixer.music.load(os.path.join(BASE_DIR, f))
+            pygame.mixer.music.load(bg_music_path)
             pygame.mixer.music.set_volume(0.25)
-            bg_music = os.path.join(BASE_DIR, f)
-            break
+            bg_music = bg_music_path
         except Exception:
-            continue
+            bg_music = None
+else:
+    for f in os.listdir(BASE_DIR):
+        if f.lower().endswith(('.mp3', '.ogg')):
+            try:
+                pygame.mixer.music.load(os.path.join(BASE_DIR, f))
+                pygame.mixer.music.set_volume(0.25)
+                bg_music = os.path.join(BASE_DIR, f)
+                break
+            except Exception:
+                continue
     # old legacy code removed
 
 # Ground texture optional
@@ -270,7 +309,8 @@ ground_parallax_speed = 0.1
 bg_imgs = []
 for filename in os.listdir(BASE_DIR):
     name = filename.lower()
-    if any(k in name for k in ('bg', 'background', 'desert', 'pixel', 'sky')) and filename.endswith(('.png', '.jpg', '.jpeg')):
+    if (any(k in name for k in ('bg', 'background', 'desert', 'pixel', 'sky'))
+            and filename.endswith(('.png', '.jpg', '.jpeg'))):
         surf = load_image(os.path.join(BASE_DIR, filename))
         if surf is not None:
             try:
@@ -328,6 +368,7 @@ def set_bg_layers_from_img(img):
         bg_layer_offsets.append(0)
         bg_layer_speeds.append(0.2)
 
+
 # If bg_imgs are present, set the first one as active
 if bg_imgs:
     set_bg_layers_from_img(bg_imgs[0])
@@ -358,17 +399,29 @@ last_score_tick = pygame.time.get_ticks()  # for timed score increments
 cacti = []
 pteros = []
 
+
 def spawn_cactus(x=None):
     """
     Spawn a cactus obstacle at a given x position (or offscreen).
     Appends a new cactus dict to the cacti list.
     """
     if cactus_img:
-        rect = cactus_img.get_rect(topleft=(x or WIDTH + random.randint(800, 1400), ground_y - cactus_img.get_height()))
+        rect = cactus_img.get_rect(
+            topleft=(
+                x or WIDTH + random.randint(800, 1400),
+                ground_y - cactus_img.get_height(),
+            ),
+        )
     else:
-        rect = pygame.Rect(x or WIDTH + random.randint(800, 1400), ground_y - CACTUS_SIZE[1], CACTUS_SIZE[0], CACTUS_SIZE[1])
+        rect = pygame.Rect(
+            x or WIDTH + random.randint(800, 1400),
+            ground_y - CACTUS_SIZE[1],
+            CACTUS_SIZE[0],
+            CACTUS_SIZE[1],
+        )
     cacti.append({'rect': rect, 'img': cactus_img})
     return rect
+
 
 def spawn_ptero(x=None, y=None):
     """
@@ -378,12 +431,32 @@ def spawn_ptero(x=None, y=None):
     # Default y is above the ground by a random amount so pteros fly across the screen
     default_y = int(ground_y - random.randint(80, 140))
     if ptero_img:
-        rect = ptero_img.get_rect(topleft=(x or WIDTH + random.randint(1200, 2200), y or default_y))
+        rect = ptero_img.get_rect(
+            topleft=(
+                x or WIDTH + random.randint(1200, 2200),
+                y or default_y,
+            ),
+        )
     else:
-        rect = pygame.Rect(x or WIDTH + random.randint(1200, 2200), y or random.randint(120, 160), 40, 20)
+        rect = pygame.Rect(
+            x or WIDTH + random.randint(1200, 2200),
+            y or random.randint(120, 160),
+            40,
+            20,
+        )
     # add bobbing params for visual flight
-    pteros.append({'rect': rect, 'img': ptero_img, 'base_y': rect.y, 'bob_phase': random.uniform(0, 6.28), 'bob_amp': random.uniform(6, 18), 'bob_speed': random.uniform(0.03, 0.08)})
+    pteros.append(
+        {
+            'rect': rect,
+            'img': ptero_img,
+            'base_y': rect.y,
+            'bob_phase': random.uniform(0, 6.28),
+            'bob_amp': random.uniform(6, 18),
+            'bob_speed': random.uniform(0.03, 0.08),
+        }
+    )
     return rect
+
 
 def initialize_obstacles():
     """Initialize obstacles with proper global state (called once before main loop)."""
@@ -412,6 +485,7 @@ def initialize_obstacles():
     else:
         for _ in range(1):
             spawn_ptero(WIDTH + random.randint(1200, 2000), random.randint(100, 160))
+
 
 # Call this right before the main game loop to initialize obstacles
 # (Moved to after game_loop definition to ensure all globals are ready)
@@ -482,7 +556,10 @@ if ptero_frames:
     ptero_anim_speed = 8
     # scale ptero frames to PTERO_SIZE for consistent visuals
     try:
-        ptero_frames = [pygame.transform.scale(f, PTERO_SIZE) for f in ptero_frames]
+        ptero_frames = [
+            pygame.transform.scale(f, PTERO_SIZE)
+            for f in ptero_frames
+        ]
     except Exception:
         pass
 else:
@@ -513,7 +590,8 @@ def collides_masked(rect_a, surf_a, rect_b, surf_b):
 
 def align_surface_to_rect(surf, rect, align='bottomleft'):
     """Return a surface matching rect.size with surf blitted aligned to bottom-left.
-    This makes masks match the rect size while keeping the sprite visually aligned to the bottom edge used for collision.
+    This makes masks match the rect size while keeping
+    the sprite visually aligned to the bottom edge used for collision.
     """
     if surf is None:
         return None
@@ -549,6 +627,7 @@ def draw_mask_overlay(rect, surf, color=(255, 0, 0), alpha=120):
     except Exception:
         pass
 
+
 # Sanitize loaded sprites for blue background
 if cactus_img:
     cactus_img = remove_blue_bg_from_surface(cactus_img)
@@ -567,11 +646,23 @@ if dino_frames:
     dino_frames = [remove_blue_bg_from_surface(f) for f in dino_frames]
     dino_frames = [flood_fill_remove_background(f) for f in dino_frames]
 if dino_duck_frames:
-    dino_duck_frames = [remove_blue_bg_from_surface(f) for f in dino_duck_frames]
-    dino_duck_frames = [flood_fill_remove_background(f) for f in dino_duck_frames]
+    dino_duck_frames = [
+        remove_blue_bg_from_surface(f)
+        for f in dino_duck_frames
+    ]
+    dino_duck_frames = [
+        flood_fill_remove_background(f)
+        for f in dino_duck_frames
+    ]
 if ptero_frames:
-    ptero_frames = [remove_blue_bg_from_surface(f) for f in ptero_frames]
-    ptero_frames = [flood_fill_remove_background(f) for f in ptero_frames]
+    ptero_frames = [
+        remove_blue_bg_from_surface(f)
+        for f in ptero_frames
+    ]
+    ptero_frames = [
+        flood_fill_remove_background(f)
+        for f in ptero_frames
+    ]
 if ground_img:
     # try to remove blue background from ground img too
     ground_img = remove_blue_bg_from_surface(ground_img)
@@ -580,8 +671,123 @@ if ground_img:
     except Exception:
         pass
 
+# Settings overlay helper
+
+
+def draw_settings_overlay():
+    """Draw semi-modal settings overlay and return interactive rects for elements"""
+    overlay = pygame.Surface((WIDTH, HEIGHT), flags=pygame.SRCALPHA)
+    overlay.fill((0, 0, 0, 160))
+    screen.blit(overlay, (0, 0))
+
+    box_w, box_h = 540, 360
+    box_x = WIDTH // 2 - box_w // 2
+    box_y = HEIGHT // 2 - box_h // 2
+    panel = pygame.Rect(box_x, box_y, box_w, box_h)
+    pygame.draw.rect(screen, (245, 245, 245), panel, border_radius=8)
+    pygame.draw.rect(screen, (200, 200, 200), panel, 2, border_radius=8)
+
+    y = box_y + 24
+    title = font.render("Settings", True, BLACK)
+    screen.blit(title, (box_x + 20, y))
+    y += 44
+
+    # Music enabled toggle
+    music_rect = pygame.Rect(box_x + 20, y, 220, 34)
+    pygame.draw.rect(screen, (230, 230, 230), music_rect, border_radius=6)
+    music_state = 'On' if settings and settings.music_enabled else 'Off'
+    music_label = font.render(f"Music: {music_state}", True, BLACK)
+    screen.blit(music_label, (music_rect.x + 8, music_rect.y + 6))
+    # Music volume slider
+    vol_rect = pygame.Rect(box_x + 260, y, 260, 34)
+    pygame.draw.rect(screen, (240, 240, 240), vol_rect, border_radius=6)
+    if settings:
+        filled = int((settings.music_volume or 0) * (vol_rect.w - 8))
+        pygame.draw.rect(
+            screen,
+            (30, 144, 255),
+            (vol_rect.x + 4, vol_rect.y + 4, filled, vol_rect.h - 8),
+            border_radius=6,
+        )
+        vol_label = font.render(
+            f"Music Volume: {int((settings.music_volume or 0) * 100)}%", True, BLACK
+        )
+    else:
+        vol_label = font.render("Music Volume: N/A", True, BLACK)
+    screen.blit(vol_label, (vol_rect.x + 8, vol_rect.y + 6))
+    y += 54
+
+    # SFX toggle + volume
+    sfx_rect = pygame.Rect(box_x + 20, y, 220, 34)
+    pygame.draw.rect(screen, (230, 230, 230), sfx_rect, border_radius=6)
+    sfx_state = 'On' if settings and settings.sfx_enabled else 'Off'
+    sfx_label = font.render(f"SFX: {sfx_state}", True, BLACK)
+    screen.blit(sfx_label, (sfx_rect.x + 8, sfx_rect.y + 6))
+    sfxv_rect = pygame.Rect(box_x + 260, y, 260, 34)
+    pygame.draw.rect(screen, (240, 240, 240), sfxv_rect, border_radius=6)
+    if settings:
+        filled2 = int((settings.sfx_volume or 0) * (sfxv_rect.w - 8))
+        pygame.draw.rect(
+            screen,
+            (120, 200, 120),
+            (sfxv_rect.x + 4, sfxv_rect.y + 4, filled2, sfxv_rect.h - 8),
+            border_radius=6,
+        )
+        sfx_vol_label = font.render(
+            f"SFX Volume: {int((settings.sfx_volume or 0) * 100)}%", True, BLACK
+        )
+    else:
+        sfx_vol_label = font.render("SFX Volume: N/A", True, BLACK)
+    screen.blit(sfx_vol_label, (sfxv_rect.x + 8, sfxv_rect.y + 6))
+    y += 54
+
+    # Difficulty selector
+    diff_rect = pygame.Rect(box_x + 20, y, 340, 34)
+    pygame.draw.rect(screen, (240, 240, 240), diff_rect, border_radius=6)
+    diff_label = font.render(f"Difficulty: {settings.difficulty if settings else 'normal'}", True, BLACK)
+    screen.blit(diff_label, (diff_rect.x + 8, diff_rect.y + 6))
+    y += 54
+
+    # Skin preview and choice
+    skin_x = box_x + 20
+    skin_y = y
+    screen.blit(font.render("Skin:", True, BLACK), (skin_x, skin_y))
+    skin_x += 60
+    skin_rects = []
+    for i, skin in enumerate(SKINS):
+        r = pygame.Rect(skin_x + i * 64, skin_y - 6, 48, 48)
+        pygame.draw.rect(screen, skin, r, border_radius=6)
+        if settings and i == settings.skin_index:
+            pygame.draw.rect(screen, (255, 215, 0), r, 3, border_radius=6)
+        skin_rects.append((i, r))
+    y += 80
+
+    # Bottom row: Save & Close
+    save_rect = pygame.Rect(box_x + box_w - 160, box_y + box_h - 56, 64, 36)
+    close_rect = pygame.Rect(box_x + box_w - 84, box_y + box_h - 56, 64, 36)
+    pygame.draw.rect(screen, (60, 179, 113), save_rect, border_radius=6)
+    pygame.draw.rect(screen, (200, 100, 100), close_rect, border_radius=6)
+    screen.blit(font.render("Save", True, WHITE), (save_rect.x + 10, save_rect.y + 6))
+    screen.blit(font.render("Close", True, WHITE), (close_rect.x + 6, close_rect.y + 6))
+
+    return {
+        'music_rect': music_rect,
+        'vol_rect': vol_rect,
+        'sfx_rect': sfx_rect,
+        'sfxv_rect': sfxv_rect,
+        'diff_rect': diff_rect,
+        'skin_rects': skin_rects,
+        'save_rect': save_rect,
+        'close_rect': close_rect,
+        'panel': panel,
+    }
+
+
 # Shop and Game States
 show_shop = False
+in_settings = False
+settings_btn_rect = None
+ui_focus = {'music': False, 'sfx': False}
 game_state = MENU  # MENU | PLAYING | PAUSED | GAMEOVER
 game_started = False
 show_game_over = False
@@ -589,19 +795,34 @@ pause_text = "PAUSED"
 
 # Highscore persistence
 HIGHSCORE_FILE = os.path.join(BASE_DIR, 'highscore.txt')
+
+
 def load_highscore():
     try:
         with open(HIGHSCORE_FILE, 'r') as f:
             return int(f.read().strip())
     except Exception:
         return 0
+
+
 def save_highscore(score_val):
     try:
         with open(HIGHSCORE_FILE, 'w') as f:
             f.write(str(score_val))
     except Exception:
         pass
+
+
 highscore = load_highscore()
+
+# Settings (persisted to config.json)
+try:
+    from src.settings import Settings
+    CONFIG_PATH = os.path.join(BASE_DIR, 'config.json')
+    settings = Settings.load(CONFIG_PATH)
+except Exception:
+    settings = None
+
 
 debug_overlay = False
 # Silence pkg_resources deprecation warning (comes from pygame internals)
@@ -619,9 +840,9 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description="Dino Runner Game (Legacy Entry Point)")
     parser.add_argument('--debug', action='store_true', help='Enable debug mode (print FPS and debug info)')
     args = parser.parse_args()
-    
+
     debug_mode = args.debug
-    
+
     initialize_obstacles()  # Initialize obstacles before game starts
     running = True
     while running:
@@ -652,7 +873,8 @@ if __name__ == '__main__':
                 screen.blit(layer, (-offs, 0))
                 screen.blit(layer, (lw - offs, 0))
                 # scroll
-                bg_layer_offsets[i] = (bg_layer_offsets[i] + bg_layer_speeds[i]) % lw # pyright: ignore[reportArgumentType, reportCallIssue]
+                bg_layer_offsets[i] = (bg_layer_offsets[i] + bg_layer_speeds[i]) % lw
+                # pyright: ignore[reportArgumentType, reportCallIssue]
             # day/night tint overlay
             if not day:
                 overlay = pygame.Surface((WIDTH, HEIGHT), flags=pygame.SRCALPHA)
@@ -707,6 +929,80 @@ if __name__ == '__main__':
                     dino_y = float(dino_rect.top)
 
             # Key handling (start/jump/shop/duck)
+            # If settings overlay is active, handle its interaction first
+            if in_settings:
+                rects = draw_settings_overlay()
+                if event.type == pygame.MOUSEBUTTONDOWN:
+                    pos = event.pos
+                    if settings:
+                        # Music toggle
+                        if rects['music_rect'].collidepoint(pos):
+                            settings.music_enabled = not settings.music_enabled
+                            if not settings.music_enabled:
+                                try:
+                                    pygame.mixer.music.pause()
+                                except Exception:
+                                    pass
+                            else:
+                                try:
+                                    if asset_mgr:
+                                        asset_mgr.play_music('bg_loop', volume=settings.music_volume)
+                                except Exception:
+                                    pass
+                        # Music volume slider
+                        elif rects['vol_rect'].collidepoint(pos):
+                            rel = pos[0] - rects['vol_rect'].x - 4
+                            width = rects['vol_rect'].w - 8
+                            settings.music_volume = max(0.0, min(1.0, rel / max(1, width)))
+                            try:
+                                pygame.mixer.music.set_volume(settings.music_volume)
+                            except Exception:
+                                if asset_mgr:
+                                    asset_mgr.set_music_volume(settings.music_volume)
+                        # SFX toggle
+                        elif rects['sfx_rect'].collidepoint(pos):
+                            settings.sfx_enabled = not settings.sfx_enabled
+                        elif rects['sfxv_rect'].collidepoint(pos):
+                            rel = pos[0] - rects['sfxv_rect'].x - 4
+                            width = rects['sfxv_rect'].w - 8
+                            settings.sfx_volume = max(0.0, min(1.0, rel / max(1, width)))
+                        # Difficulty cycling
+                        elif rects['diff_rect'].collidepoint(pos):
+                            opts = ['easy', 'normal', 'hard']
+                            idx = opts.index(settings.difficulty) if settings.difficulty in opts else 1
+                            settings.difficulty = opts[(idx + 1) % len(opts)]
+                        # Skin selection
+                        else:
+                            for idx, r in rects['skin_rects']:
+                                if r.collidepoint(pos):
+                                    settings.skin_index = idx
+                                    break
+                        # Save/Close
+                        if rects['save_rect'].collidepoint(pos):
+                            try:
+                                settings.save(CONFIG_PATH)
+                            except Exception:
+                                pass
+                            in_settings = False
+                        if rects['close_rect'].collidepoint(pos):
+                            # Reload settings from disk to revert unsaved changes
+                            try:
+                                from src.settings import Settings as _S
+                                settings = _S.load(CONFIG_PATH)
+                            except Exception:
+                                pass
+                            in_settings = False
+                elif event.type == pygame.KEYDOWN:
+                    if event.key in (pygame.K_o, pygame.K_ESCAPE):
+                        # Close overlay (save)
+                        try:
+                            settings.save(CONFIG_PATH)
+                        except Exception:
+                            pass
+                        in_settings = False
+                # While in settings, skip other key handling
+                continue
+
             if event.type == pygame.KEYDOWN:
                 # Toggle shop (P key to avoid conflict with duck S)
                 if event.key == pygame.K_p:
@@ -714,6 +1010,9 @@ if __name__ == '__main__':
                 # Toggle debug overlay
                 if event.key == DEBUG_TOGGLE_KEY:
                     debug_overlay = not debug_overlay
+                # Show settings with O
+                if event.key == pygame.K_o and game_state == MENU:
+                    in_settings = True
                 # Cycle background images
                 if event.key == pygame.K_b and bg_imgs:
                     current_bg_idx = (current_bg_idx + 1) % len(bg_imgs)
@@ -768,10 +1067,21 @@ if __name__ == '__main__':
                             dino_velocity = jump_strength
                             is_jumping = True
                             jump_held = True
-                            if 'jump_sound' in globals() and jump_sound:
-                                jump_sound.play()
-                            elif beep:
-                                beep.play()
+                            # Play sounds via AssetManager or fallback global
+                            played = False
+                            if asset_mgr:
+                                s = asset_mgr.get_sound('jump_sound')
+                                if s:
+                                    try:
+                                        s.play()
+                                        played = True
+                                    except Exception:
+                                        played = False
+                            if not played:
+                                if 'jump_sound' in globals() and jump_sound:
+                                    jump_sound.play()
+                                elif beep:
+                                    beep.play()
 
                 # Duck start (S or Down arrow). If mid-air, act as fast-fall.
                 if event.key in DUCK_KEYS and game_started:
@@ -827,24 +1137,41 @@ if __name__ == '__main__':
                             item['rect'].x = WIDTH + random.randint(1200, 2000)
                         except Exception:
                             pass
+                # Settings button
+                if 'settings_btn_rect' in globals() and settings_btn_rect and settings_btn_rect.collidepoint(event.pos):
+                    # Open settings overlay
+                    in_settings = True
+                    # Reset temp UI state
+                    ui_focus = {'music': False, 'sfx': False}
 
         if show_shop:
             screen.fill((230, 230, 230))
             shop_text = font.render("Choose your Dino Skin:", True, BLACK)
             screen.blit(shop_text, (WIDTH//2 - 120, 50))
             for i, skin in enumerate(SKINS):
-                pygame.draw.rect(screen, skin, (150 + i * 100, 100, 40, 40))
+                rect = pygame.Rect(150 + i * 100, 100, 40, 40)
+                pygame.draw.rect(screen, skin, rect)
+                # Click to select skin
+                if event.type == pygame.MOUSEBUTTONDOWN and rect.collidepoint(event.pos):
+                    if settings:
+                        settings.skin_index = i
+                        settings.save(CONFIG_PATH)
+                    show_shop = False
             pygame.display.update()
             continue
 
         # If game not started, show start / game over screen and skip updates
+
         if not game_started:
             # ensure dino sits on current ground
             if not is_jumping:
                 dino_rect.top = effective_ground_y - dino_rect.height
             if game_state == MENU:
-                # Show the menu screen with play button
-                play_btn_rect = draw_menu()
+                # Show the menu screen with play and settings button
+                play_btn_rect, settings_btn_rect = draw_menu()
+                # draw settings overlay if active
+                if in_settings:
+                    draw_settings_overlay()
                 continue
             if show_game_over:
                 msg = font.render(f"Game Over! Final Score: {score}", True, BLACK)
@@ -854,7 +1181,7 @@ if __name__ == '__main__':
             else:
                 start = font.render("Press SPACE to start", True, BLACK)
                 screen.blit(start, (WIDTH//2 - start.get_width()//2, HEIGHT//2 - 10))
-            # Draw dino and static obstacles (optional)
+# Draw dino and static obstacles (optional)
             if dino_image:
                 screen.blit(dino_image, dino_rect)
             else:
@@ -1151,4 +1478,3 @@ if __name__ == '__main__':
         clock.tick(FPS)
 
     pygame.quit()
-
