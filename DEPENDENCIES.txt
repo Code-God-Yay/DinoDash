@@ -1,0 +1,31 @@
+Dino Runner — Dependencies (snapshot)
+
+Python (from requirements.txt):
+- pygame==2.6.1
+- requests==2.32.3
+- python-dotenv==1.2.1
+- pytest==7.4.0
+- flake8==6.1.0
+
+Node / Web (from web/package.json):
+- @playwright/test: ^1.40.0
+
+System / Runtime Notes:
+- ffmpeg (required by scripts/generate_preview_video.sh and used in CI step)
+- hdiutil (macOS) used by scripts/make_dmg.sh
+- OS: macOS (for packaging), CI uses ubuntu-latest (ensure ffmpeg available via apt)
+
+Developer tools:
+- npm (node >= 16 recommended)
+- npx
+- git
+
+How to install Playwright browsers (local dev):
+- cd web && npm ci && npx playwright install --with-deps
+
+How to install Python deps:
+- python -m pip install -r requirements.txt
+
+If you want a single combined dev file, run:
+- pip install -r requirements.txt
+- cd web && npm ci
